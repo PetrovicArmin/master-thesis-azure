@@ -1,0 +1,4109 @@
+SADRŽAJ
+SAŽETAK ................................................................................................................................. 2
+ABSTRACT ............................................................................................................................... 2
+UVOD ........................................................................................................................................ 4
+1. INFRASTRUKTURA KAO KOD .................................................................................... 5
+1.1 Potencijalne prednosti korištenja infrastrukture kao kod (IaC) .................................. 5
+1.2 Principi infrastrukture u doba cloud računarstva ........................................................ 6
+1.3 Infrastrukturne platforme ............................................................................................ 6
+1.4 Infrastrukturni resursi .................................................................................................. 7
+2. INFRASTRUKTURNI STEKOVI .................................................................................. 10
+2.1 Izgradnja infrastrukturnih stekova ............................................................................ 11
+2.2.1 Paterni i antipaterni za struktuiranje stekova ..................................................... 12
+2.2 Izgradnja razvojnih okruženja pomoću infrastrukturnih stekova .............................. 15
+2.2.1 Paterni i antipaterni za izgradnju razvojnih okruženja ...................................... 16
+2.3 Konfiguracija instanci stekova .................................................................................. 17
+2.3.1 Paterni i antipaterni konfigurisanja steka ........................................................... 18
+3. DIZAJN INFRASTRUKTURE ....................................................................................... 21
+3.1 Modularizacija i razgraničavanje komponenti .......................................................... 21
+3.1.1 Modularizacija ................................................................................................... 22
+3.1.2 Razgraničavanje komponenti ............................................................................. 24
+3.2 Izgradnja stekova iz komponenti............................................................................... 25
+3.3 Stekovi kao komponente ........................................................................................... 27
+4. TERRAFORM ................................................................................................................. 30
+4.1 Način rada Terraforma .............................................................................................. 31
+4.2 HCL ........................................................................................................................... 34
+4.3 Provajderi .................................................................................................................. 35
+4.4 Backend/bekend ........................................................................................................ 35
+4.5 Resursi ....................................................................................................................... 36
+4.6 Modularizacija ........................................................................................................... 37
+5. PRIMJER INFRASTRUKTURE..................................................................................... 38
+5.1 Opći pregled infrastrukture ....................................................................................... 38
+5.2 Organizacija IaC koda i razvoj modula ..................................................................... 42
+5.3 Dizajn pojedinačnih modula...................................................................................... 47
+5.4 Primjena IaC koda ..................................................................................................... 51
+ZAKLJUČAK .......................................................................................................................... 53
+LITERATURA ........................................................................................................................ 54
+PRILOZI .................................................................................................................................. 55
+PRILOG 1 ............................................................................................................................ 55
+PRILOG 2 ............................................................................................................................ 60
+PRILOG 3 ............................................................................................................................ 63
+PRILOG 4 ............................................................................................................................ 64
+PRILOG 5 ............................................................................................................................ 69
+PRILOG 6 ............................................................................................................................ 71
+PRILOG 7 ............................................................................................................................ 78
+PRILOG 8 ............................................................................................................................ 80
+PRILOG 9 ............................................................................................................................ 84
+PRILOG 10 .......................................................................................................................... 88
+PRILOG 11 ........................................................................................................................ 102
+Popis slika .............................................................................................................................. 104
+Popis tabela ............................................................................................................................ 105
+Popis isječaka koda ................................................................................................................ 106
+Ovaj rad istražuje savremeno upravljanje infrastrukturom primjenom Terraforma, alata
+za Infrastrukturu kao kod (IaC). Počinje definisanjem važnosti IaC-a, ističući principe koji
+revolucioniraju pružanje infrastrukture. U radu se uvode infrastrukturni stekovi za poboljšanu
+modularnost i održavanje infrastrukture, detaljno se razmatraju principi dizajna infrastrukture,
+i temeljito se ispituju mogućnosti Terraforma. Praktični dio prikazuje sposobnosti
+automatizacije Terraforma u implementaciji troslojne infrastrukture na AWS-u. Predstavljeni
+su i duboki uvidi u IaC, infrastrukturne stekove i moć automatizacije Terraforma, čineći ovaj
+rad korisnom polaznom tačkom za optimizaciju upravljanja infrastrukturom u digitalnom dobu.
+ABSTRACT
+This thesis explores modern infrastructure management through Terraform, an
+Infrastructure as Code (IaC) tool. It begins by defining IaC's significance, highlighting
+principles that revolutionize infrastructure provisioning. The thesis introduces "Infrastructure
+Stacks" for enhanced modularity and maintenance, details infrastructure design considerations,
+and thoroughly examines Terraform's features. The practical component showcases
+Terraform's automation capabilities in deploying a 3-tier infrastructure on AWS. Deep insights
+into IaC, infrastructure stacks, and the power of Terraform automation are presented, making
+this thesis a valuable starting point for optimizing infrastructure management in the digital age.
+2
+3
+UVOD
+Upravljanje infrastrukturom je ključni dio moderne tehnologije i razvoja softvera, jer
+osigurava efikasno korištenje resursa. Brzi rast cloud računarstva povećao je složenost
+upravljanja infrastrukturom, što organizacijama predstavlja izazov da održe korak u
+savremenom tržištu i tekovinama isporuke softvera. Kao odgovor na ovaj izazov, Terraform se
+pojavio kao moćan alat za upravljanje infrastrukturom kao kodom.
+Terraform je open source alat za upravljanje infrastrukturom koji organizacijama
+omogućuje da lako upravljaju i osiguravaju svoje infrastrukturne resurse. Opisujući
+infrastrukturu kao kod, Terraform omogućava organizacijama da automatizuju i upravljaju
+svojom infrastrukturom na konzistentan način, čineći infrastrukturu replikabilnom. Ovaj rad
+ima za cilj prezentaciju teorijskih osnova koncepta infrastruktura kao kod (Infrastructure as
+Code, u daljem tekstu: IaC) i istražiti upotrebe Terraform-a za upravljanje infrastrukturom i
+njegove prednosti i ograničenja [1].
+Ovaj rad će pružiti sveobuhvatno razumijevanje IaC-a, Terraforma i njegovih
+mogućnosti. Prvi dio teze će se fokusirati na pregled IaC koncepta i njegove teorijske osnove.
+Drugi dio rada će se fokusirati na .opisivanje Terraforma i njegove pozadine, nakon čega slijedi
+detaljno objašnjenje njegove arhitekture, komponenti i principa rada, a zatim i prednosti i
+ograničenja Terraforma, s posebnim naglaskom na njegovu upotrebu u upravljanju
+infrastrukturom u oblaku. Konačno, na kraju će biti prezentovan pokazni primjer infrastrukture
+izgrađene koristeći Terraform.
+Teza će također pokazati potencijalne prednosti korištenja Terraforma za upravljanje
+infrastrukturom. Pružajući sveobuhvatno razumijevanje Terraforma, ova teza ima za cilj da
+pokaže potencijalne prednosti korištenja Terraforma za upravljanje infrastrukturom i istakne
+njegov potencijal za poboljšanje procesa upravljanja infrastrukturom. Također, bit će pružen
+uvid u ograničenja Terraforma i područja za buduća poboljšanja.
+U zaključku, ova teza će pružiti sveobuhvatno razumijevanje IaC-a, Terraforma i
+njegove upotrebe za upravljanje infrastrukturom. Ovaj rad će doprinijeti postojećoj literaturi o
+upravljanju infrastrukturom pružanjem uvida u prednosti i ograničenja Terraforma i njegovog
+potencijala za poboljšanje procesa upravljanja infrastrukturom. Očekuje se da će ova teza biti
+od interesa za tehnološke stručnjake, istraživače i organizacije koje žele implementirati
+Terraform za svoje potrebe upravljanja infrastrukturom.
+4
+1. INFRASTRUKTURA KAO KOD
+Ovo poglavlje pruža kratki pregled koncepta infrastrukture kao kod (en.
+Infrastructure-as-Code, skraćeno IaC), prednosti njegovog korištenja i odnos IaC u DevOps
+svijetu kroz razne tehnike i metodologije korištene u razvoju softvera. Također, bit će pružen
+pregled infrastrukturnih platformi kao osnove savremenog upravljanja infrastrukturom.
+Infrastruktura kao kod (IaC) je razvojna i operativna metodologija koja omogućava
+da se implementacije infrastrukture i konfiguracija softvera predstave kao kod, tj. u
+struktuiranom obliku. Ova metodologija smanjuje šanse za ljudske greške, čini složene sisteme
+lakšim za upravljanje, olakšava saradnju na projektima sistemskog inženjeringa.
+U fokusu se nalaze konzistentne, ponovljive rutine za kreiranje i promjenu sistema i
+njegove konfiguracije. Cilj je da se infrastrukturni definicijski fajlovi (manifest) tretiraju
+jednako kao i izvršni kod, koji sadrži biznis logiku, i da se nad njima primjenjuju isti principi
+radi pospješivanja procesa razvoja softvera.
+1.1 Potencijalne prednosti korištenja infrastrukture kao kod
+(IaC)
+Inicijalnim pregledom koncepta infrastrukture kao kod, može se zaključiti da bi njegovom
+implementacijom organizacije stekle mnoge prednosti. Ukratko, organizacije koje usvajaju
+infrastrukturu kao kod za upravljanje dinamičnom infrastrukturom mogu postići neke od
+sljedećih koristi [2]:
+● korištenje IT infrastrukture kao pokretača za brzu isporuku softvera,
+● smanjenje truda i rizika unošenja promjena u infrastrukturu,
+● omogućavanje korisnicima infrastrukture da dobiju resurse koji su im potrebni, kada
+im zatrebaju,
+● pružanje zajedničkih alata za timove u razvoju, operacijama i druge zainteresirane
+strane,
+● stvaranje sistema koji su pouzdani, sigurni i isplativi,
+● bolju vidljivost kontrole upravljanja, sigurnosti i usklađenosti
+● poboljšanje brzine za otklanjanje problema i kvarova.
+5
+1.2 Principi infrastrukture u doba cloud računarstva
+U vrijeme prije pojave računarstva u obliku kakvog danas poznajemo, računarski
+resursi bili su direktno povezani sa hardverom. Za svaki aplikacijski server bilo je potrebno
+sastaviti centralnu procesorsku jedinicu, radnu memoriju i diskove u kućište, postaviti ih u
+stalak i povezati kablom sa swtichevima i ruterima. Također smo morali instalirati i
+konfigurisati operativni sistem i aplikativni softver. U tom slučaju, bilo je moguće precizno
+utvrditi gdje se aplikacijski server nalazi u podatkovnom centru (data centru): koji sprat, koji
+red, koji stalak i koji slot.
+U doba računarstva u oblaku, računarski resursi su odvojeni od hardvera na kojem rade. Ova
+transformacija prisilila nas je da promijenimo način razmišljanja, dizajna i korištenja
+računarskih resursa. Cloud računarstvo pruža nam mogućnost da dodajemo i uklanjamo
+instance naših sistema bez složenih ceremonija te jednostavno održavamo njihovu
+konzistenciju i kvalitetu.
+Postoji nekoliko principa za dizajniranje i implementaciju infrastrukture na
+platformama u oblaku [3]. Ovi principi artikuliraju razloge za korištenje tri osnovne prakse:
+● definiši sve kao kod,
+● kontinuirano testiranje i isporuka,
+● gradi male dijelove.
+1.3 Infrastrukturne platforme
+Posmatrajući softver kao potpun paket ili uslugu sa aspekta savremene infrastrukture u
+oblaku, primjećujemo da se svaki softver razlaže na tri glavna dijela:
+1. Aplikacija: predstavlja izvršni aplikativni kod, zajedno sa paketima i
+bibliotekama, kao i instance kontejnera (npr. Docker kontejnera),
+2. Aplikativna platforma: predstavlja izvršno okruženje aplikacije, servere,
+klastere kontejnera i baza podataka, ukoliko je aplikacija tako dizajnirana,
+3. Infrastrukturna platforma: skup infrastrukturnih resursa i alata i usluge koje
+njima upravljaju, kao npr. mrežni i računarski resursi, perzistentna pohrana i
+slično.
+Slika 1.1 prikazuje slojevitost savremenog softvera i grubu klasifikaciju njegovih pojedinačnih
+komponenti.
+6
+Slika 1.1. Slojevi savremenog softvera u cloud-u
+U svojoj osnovi, infrastrukturne platforme pružaju različite oblike računarskih,
+skladišnih i mrežnih resursa. Na primjer, moguće je pokrenuti izvršni kod na virtualnim
+serverima, u izvršnom okruženju za kontejnere ili izvršavati kod bez servera (serverless).
+Postoje različite vrste infrastrukturnih platformi, od javnih oblaka (public cloud) do privatnih
+oblaka (private cloud), koji mogu biti komercijalni ili open source. Primjeri javnih oblaka
+uključuju Amazon Web Services, Azure i GCP, dok su primjeri privatnih oblaka OpenStack i
+VMWare Cloud. Također postoje i alati za konfiguraciju "bare-metal" oblaka poput Foreman
+i Cobbler.
+1.4 Infrastrukturni resursi
+Infrastrukturna platforma pruža tri ključna resursa: računarske, skladišne i mrežne
+resurse. Pored ove tri glavne kategorije, moguće je i ubrojati i sigurnosne resurse, tj. grupu
+cloud resursa korištenih za uspostavljanje, unaprjeđenje i kontrolu sigurnosti softvera kao i
+infrastrukturnih elemenata (ključevi za šifrovanje i dešifrovanje, TLS/SSL certifikati, firewall
+i slično). Različite platforme kombinuju ove resurse na različite načine. Na primjer, moguće je
+kreirati instancu baze podataka koja kombinuje sve navedene kategorije resursa.
+7
+Elementarni resursi infrastrukture se nazivaju primitive i oni mogu biti računarski, mrežni i
+skladišni. Kombinovanjem primitiva, dobijamo kompozitne resurse.
+Računarski resursi izvršavaju kod. U grupu ovi resursa spadaju:
+● Virtuelne mašine (VM) - Infrastrukturna platforma upravlja bazenom fizičkih
+serverskih hostova i pokreće instance virtualnih mašina na hipervizorima ovih hostova.
+● Fizički serveri -
+"bare metal", platforma dinamički pruža fizičke servere po zahtjevu.
+● Klasteri servera - Klaster servera je skup instanci servera - bilo virtualnih mašina ili
+fizičkih servera - koje infrastrukturna platforma pruža i upravlja kao grupu. Primjeri
+uključuju AWS Auto Scaling Group (ASG) i Google Managed Instance Groups
+(MIGs).
+● Kontejneri - Većina platormi u oblaku nudi Containers as a Service (CaaS) za
+implementaciju i pokretanje instanci kontejnera.
+● Klasteri za hostovanje aplikacija - Klaster za hostovanje aplikacija je skup servera na
+koje platforma implementira i upravlja sa više aplikacija. Primjeri uključuju Amazon
+Elastic Container Services (ECS), Amazon Elastic Container Service for Kubernetes
+(EKS), Azure Kubernetes Service (AKS) i Google Kubernetes Engine (GKE).
+● FaaS (Funkcija kao usluga, Function as a Service) serverless izvršna okruženja -
+Infrastrukturna platforma izvršava serverless FaaS kod po zahtjevu, kao odgovor na
+događaj ili raspored, a zatim ga završava nakon što je završio svoju akciju. Primjeri:
+AWS Lambda, Azure Functions i Google Cloud Functions.
+Skladišni resursi pružaju usluge perzistentne pohrane podataka. Resursi koji spadaju u
+ovu grupu su:
+● Virtuelni diskovi – Moguće je priključiti virtuelni disk na pojedinačni server ili
+kontejnersku instancu kao da je lokalni disk. Primjeri blok skladišnih usluga koje
+pružaju cloud platforme uključuju AWS EBS, Azure Page Blobs.
+● Pohrana objekata – predstavlja objektno skladište za pohranu i pristupanje datotekama,
+koje se tretiraju kao objekti, s više lokacija. Primjeri objektnih skladišta uključuju
+Amazon S3, Azure Block Blobs. Objektno skladište obično je jeftinije i pouzdanije od
+blok skladišta, ali ima veće kašnjenje (latency).
+● Mrežni datotečni sistemi - Mnoge oblak platforme pružaju deljene skladišne volumene
+koji se mogu montirati na više računarskih instanci koristeći standardne protokole kao
+što su NFS, AFS i SMB/CIFS.
+● Pohrana strukturiranih podataka - Servis upravljanja bazom podataka (Database as a
+service, DBaaS) koju je moguće definisati i upravljati kao kod. Ove usluge mogu biti
+standardne komercijalne ili open source aplikacije baza podataka kao što su MySQL,
+Postgres ili SQL Server. Također postoje i servisi skladištenja strukturiranih podataka,
+u obliku ključ-vrijednost (key-value) ili u obliku JSON ili XML dokumenata. Glavni
+cloud provajderi također nude servisa skladištenja i obrade podataka za metode i
+procese i oblasti mašinskog učenja i data science.
+8
+9
+2. INFRASTRUKTURNI STEKOVI
+Fokus ovog poglavlja jeste definisanje pojma infrastrukturnog steka, opis obrazaca
+grupisanja infrastrukturnih resursa u stekove kao i razvoj čitavih infrastrukturnih platformi
+koristeći stekove. Također, bit će prikazana primjena najboljih praksi pisanja koda i izgradnje
+stekova kroz pregled konfigurabilnosti instanci stekova.
+Infrastrukturni stek je kolekcija logički povezanih infrastrukturnih resursa koji se
+zajedno definišu i mijenjaju i skupa predstavljaju jednu komponentu infrastrukture. Također,
+infrastrukturni stek je moguće definisati kao skup infrastrukturnih resursa koje definišemo,
+implementiramo i ažuriramo kao jedinicu. Resursi u steku se zajedno kreiraju kako bi se
+kreirala instanca steka, koristeći alat za upravljanje stekovima. Promjene se vrše na kodu steka,
+predstavljenom u nekom jeziku koji implementira koncept Infrastrukture kao Koda, i
+primjenjuju na instancu koristeći isti alat.
+Kao inženjer infrastrukture ili kao programer, pišemo izvorni kod kako bismo definisali
+elemente steka, koji su resursi i usluge koje vaša infrastrukturna platforma pruža. Na primjer,
+jedan stek može uključivati virtualnu mašinu, disk i podmrežu i taj stek bismo koristili da
+kreiramo jednu osnovnu računarsku jedinicu za pokretanje i hostovanje jednog servisa naše
+aplikacije. Ukoliko bismo razdvajali resurse u više granularne skupine, tada bi jedan stek
+mogao biti mrežni stek koji bi u sebi sadržavao mrežne resurse, kao što su virtuelna mreža,
+tabele rutiranja, resurs za komunikaciju sa javnim mrežama kao što je internet i resurs koji
+implementira NAT protokol, za privatne podmreže.
+Za razvoj infrastrukturnih stekova. Koriste se alati za upravljanje stekovima, koji čitaju
+izvorni kod steka i koristi API interfejse cloud platforme kako bi sastavio elemente definisane
+u kodu radi kreiranja instanca tog steka. Neki od alata za upravljanje stekovima su Terraform
+(razvijen od strane HashiCorp firme)2 i AWS Cloudformation3
+.
+Slika 2.1 prikazuje osnovni proces kreiranja i ažuriranja infrastrukture koristeći IaC
+alate.
+2 Terraform by HashiCorp, www.terraform.io/. 6.9.2022.
+3 “Learning AWS Cloudformation.” Amazon, 2018, aws.amazon.com/cloudformation/.6.9.2022.
+10
+Slika 2.1. Proces kreiranja infrastrukturnog resursa
+Bitno je naglasiti da većina alata za upravljanje infrastrukturom, tj. infrastrukturnim
+stekovima, ne koristi termin „upravljanje stekovima“ (en. stack management), već koristi druge
+i druge pojmove kao što su moduli i slično. Alat koji je u fokusu ovog rada je Terraform koji
+resurse ne posmatra isključivo kroz infrastrukturne stekove i koji za skup resursa koristi pojam
+modul. U daljem tekstu ovog rada, stek i modul će se odnositi na isto, a to je skup logički
+povezanih resursa, kao što je prethodno definisano.
+2.1 Izgradnja infrastrukturnih stekova
+Izgradnja infrastrukturnih stekova ključna je za efikasno upravljanje IT resursima. Ovi
+stekovi omogućavaju organizacijama da grupišu i upravljaju povezanim resursima kao
+jedinstvenom cjelinom. Infrastrukturni stekovi se obično definišu korištenjem koda ili šablona.
+Izgradnja infrastrukturnih stekova obično počinje definisanjem resursa i njihovih zavisnosti.
+Koristi se pristup deklarativnog programiranja, gdje se opisuje željeno stanje sistema, a alati
+za upravljanje stekovima automatski određuju kako postići to stanje.
+Svaki stek je definisan izvornim kodom koji deklariše koje infrastrukturne elemente
+treba uključiti. Terraform kod (.tf datoteke) je primjer koda infrastrukturnih stekova. Projekat
+steka sadrži izvorni kod koji definiše infrastrukturu za stek.
+infra-stek-projekat/
+├── izvor/
+│ ├── baza_podataka.irr
+│ ├── sigurnost_grupe.irr
+│ ├── mreza.irr
+│ └── aplikacija.irr
+└── test/
+Slika 2.2. Primjer strukture projekta za infrastrukturalni stek
+11
+Slika 2.2 predstavlja primjer strukture projekta za infrastrukturalni stek gdje
+"baza_podataka.irr", "sigurnost_grupe.irr", "mreza.irr" i "aplikacija.irr" predstavljaju datoteke
+koje sadrže deklaracije infrastrukturalnih elemenata, dok se "test" folder koristi za testiranje
+steka.
+Kada govorimo o instanci steka govorimo o konkretnom primjerku infrastrukturnog
+steka koji je stvoren ili definisan pomoću projekta infrastrukturnog steka. Jedan projekat
+infrastrukturnog steka se može koristiti za pružanje više od jedne instance steka.
+Nakon aktiviranja alata za infrastrukturni stek u okviru određenog projekta, on koristi
+platformski API kako bi osigurao postojanje instance steka. Ukoliko ta instanca već ne postoji,
+alat će je stvoriti [3].
+U slučaju da postoji već postojeća instanca steka, ali se ne podudara tačno sa
+specifikacijama iz koda projekta, alat će izvršiti modifikacije na instanci kako bi je uskladio sa
+definicijama u projektu. Ovaj proces često se opisuje kao "primjena" koda na instancu steka,
+što znači da se kod iz projekta primjenjuje na instancu kako bi se osiguralo da infrastruktura
+odgovara definicijama iz koda [3].
+Ukoliko se naprave određene promjene u kodu, alat automatski izmjenjuje instancu steka, u
+suprotnom instanca ostaje nepromijenjena.
+2.2.1 Paterni i antipaterni za struktuiranje stekova
+Da bismo uspješno dizajnirali infrastrukturu potrebno je pravilno dimenzionisati i
+dizajnirati stekove, te u tu svrhu se koriste paterni i antipaterni koji opisuju načine grupisanja
+komponenti sistema u jedan ili više stekova.
+12
+PATERNI
+Monolitni stek Ovaj pristup stavlja sve resurse i
+komponente sistema u jedan stek. To
+može biti jednostavno za upravljanje
+manjim sistemima ili projektima, ali može
+postati nepraktično i složeno kako sistem
+raste.
+Stek grupe aplikacija Grupisanje povezanih komponenti
+sistema u stekove olakšava upravljanje i
+održavanje. Na primjer, sve komponente
+koje podržavaju web aplikaciju mogu biti
+u jednom steku.
+Stek usluge Stavljanje infrastrukture za pojedinačnu
+aplikaciju u jedan stek često olakšava
+razvoj, testiranje i skaliranje te aplikacije.
+Svaka aplikacija ili usluga ima svoj
+vlastiti stek.
+Mikro stek Razbijanje infrastrukture za jednu
+aplikaciju ili uslugu u više manjih stekova
+omogućava veću fleksibilnost i
+granularnu kontrolu. Ovo je korisno za
+složene sisteme s mnogo komponenti.
+Tabela 2.1. Paterni za struktuiranje stekova
+13
+ANTIPATERNI
+Monolitni stek bez razloga Korištenje monolitnog steka za
+jednostavne projekte može dovesti do
+nepotrebnog komplikovanja i otežavanja
+upravljanja.
+Prekomjerna fragmentacija Prekomjerno razbijanje infrastrukture u
+previše malih stekova može dovesti do
+nepotrebne kompleksnosti i otežati
+praćenje i upravljanje.
+Nedostatak kohezije Ako grupirate komponente koje nisu usko
+povezane u isti stek, to može rezultirati
+konfuzijom i otežanim upravljanjem.
+Nepoštivanje granularnosti Ignorisanje potrebe za granularnim
+kontrolama u složenim sistemima može
+dovesti do gubitka kontrole i skalabilnosti.
+Nedostatak testiranja i
+automatizacije
+Nedostatak testiranja i automatizacije za
+stekove može dovesti do grešaka i
+nepredviđenih problema prilikom
+primjene promjena.
+Nedostatak planova za rezervu Ignorisanje potrebe za rezervnim
+planovima i strategijama za obnovu može
+ugroziti otpornost sistema na havarije ili
+kvarove.
+Tabela 2.2. Antipaterni za struktuiranje stekova
+Izbor paterna i antipaterna za strukturiranje infrastrukturnih stekova treba biti baziran
+na specifičnim potrebama i karakteristikama vašeg sistema. Važno je pažljivo razmotriti
+prednosti i nedostatke svakog pristupa i prilagoditi ih kontekstu vašeg projekta radi postizanja
+najboljih rezultata u upravljanju infrastrukturom.
+14
+2.2 Izgradnja razvojnih okruženja pomoću infrastrukturnih
+stekova
+Okruženje je kolekcija softverskih i infrastrukturnih resursa organiziranih oko određene
+svrhe, a ti resursi u okruženju podržavaju određenu aktivnost, kao što je testiranje ili vođenje
+sistema [3].
+Izgradnja razvojnih okruženja pomoću infrastrukturnih stekova predstavlja praksu kreiranja
+konzistentnih i reproducibilnih okruženja za razvoj, testiranje i isporuku softverskih aplikacija.
+Za implementaciju okruženja se koristi stek ili skup stekova.
+Neki od ključnih aspekata izgradnje razvojnih okruženja pomoću infrastrukturnih
+stekova su definisanje infrastrukture kao koda, kreiranje okruženja za razvoj, automatizacija
+razvojnih procesa, testiranje i validacija, skalabilnost i fleksibilnost, i održavanje i nadzor.
+Definisanje infrastrukture kao koda podrazumijeva pisanje skripti ili konfiguracija koje opisuju
+potrebne resurse. Kreiranje okruženja za razvoj odnosi se na kreiranje okruženja na osnovu
+definisanog infrastrukturnog koda, tako da se okruženje može brzo i lako reproducirati.
+Automatizacija razvojnih procesa podrazumijeva mogućnost automatskog implementiranja
+najnovije verzije vaše aplikacije u razvojnom okruženju svaki put kada se kod promijeni, što
+ima za cilj smanjivanje ljudske greške i ubrzavanje razvojnog ciklusa. Testiranje i validiranje
+se odnosi na testiranje koda u izolovanim okruženjima prije postavljanja u produkcijsko
+okruženje. Skalabilnost i fleksibilnost se odnosi na performanse pri različitim uslovima.
+Održavanje i nadzor odnosi se na kontinualno nadziranje i održavanje razvojnih okruženja u
+svrhu osiguravanja stabilnosti i zadovoljavajućih performansi.
+Jedan od tipičnih slučajeva upotrebe postojanja više okruženja koja pokreću instance
+istog sistema je podrška procesu isporuke. Ovaj slučaj upotrebe odnosi se na stvaranje različitih
+okruženja koja podržavaju proces isporuke softverskih aplikacija ili sistema.
+Slika 2.3. Okruženje procesa podrške procesu isporuke [3]
+15
+Korištenje infrastrukturnih stekova za izgradnju razvojnih okruženja pruža
+programerima i timovima za razvoj mnoge prednosti, uključujući brži razvojni ciklus,
+konzistentnost između okruženja i smanjenje ljudskih grešaka. Ova praksa je posebno korisna
+u okruženjima gdje se radi o kontinuiranoj integraciji i kontinuiranoj isporuci (CI/CD).
+2.2.1 Paterni i antipaterni za izgradnju razvojnih okruženja
+Paterni i antipaterni za izgradnju okruženja su šabloni i negativni obrasci koji se koriste
+prilikom kreiranja infrastrukturnih stekova i okruženja. Paterni koji se primjenjuju za
+sturktuiranje stekova se također mogu iskoristiti kao paterni za izgradnju okruženja, s tim da
+kod izgradnje okruženja imamo patern “Ponovno upotrebljiv stek”. Ovaj patern se odnosi na
+strategiju za izgradnju okruženja pomoću infrastrukturnih stekova koja promoviše ponovnu
+upotrebu infrastrukturnog koda za stvaranje više instanci steka. Ovaj obrazac se koristi kako bi
+se održalo više dosljednih instanci infrastrukture.
+Antipaterne za izgradnju okruženja su prikazani na slici 2.6.
+ANTIPATERNI
+Veliki, neskladni stekovi Antipatern uključuje kreiranje ogromnih
+stekova koji sadrže različite komponente i
+resurse bez jasne organizacije. To može
+dovesti do poteškoća u upravljanju,
+skaliranju i održavanju infrastrukture.
+Jedan stek za sve Ovaj antipatern pokušava staviti sve
+komponente sistema u isti stek, bez obzira
+na njihove funkcije ili svrhu. To može
+dovesti do neskladnosti i konfuzije u
+okruženju.
+Nedostatak izolacije Nedostatak izolacije između različitih
+komponenti ili okruženja može dovesti do
+problema sa sigurnošću i performansama.
+Ovo je posebno rizično u produkcijskim
+okruženjima.
+Više okruženja u jednom steku Pokušaj da se različita okruženja (razvoj,
+16
+testiranje, produkcija) smjeste u isti stek
+može dovesti do konfuzije i problema sa
+upravljanjem.
+Tabela 2.3. Antipaterni za izgradnju okruženja
+2.3 Konfiguracija instanci stekova
+Konfiguracija instanci steka je jedan od najvažnijih koraka u prilagođavanju
+infrastrukture različitim okruženjima i omogućava kontrolisanje ponašanje resursa u tim
+okruženjima.
+Postoji nekoliko važnih stvari koje treba razmotriti prilikom konfiguracije instance steka, a
+jedna od njih jeste parametrizacija. Parametrizacija uključuje definisanje parametara kao što su
+veličina klastera, broj servera ili druge vrijednosti koje se razlikuju između okruženja,
+definisanje parametara omogućava dinamičku konfiguraciju instanci steka za svako okruženje.
+Korištenje parametara u kodu steka može biti izuzetno korisno za stvaranje jedinstvenih
+identifikatora ili vrijednosti u različitim instancama steka, posebno kada koristite isti projekat
+za kreiranje više instanci steka, kao što je slučaj u obrascu "Ponovljiv stek" [3]. Pored
+parametrizacije, korištenje varijabli i okruženja u svrhu dinamičkog postavljanja vrijednosti
+parametara omogućava čuvanje parametara van koda i prilagođavanje istih za svako okruženje
+prilikom izvršavanja steka. Još neke od važnih stvari prilikom konfiguracije instanci stekova
+su automatizacija, validacija i kontrola promjena koje se odnose na automatsko postavljanje
+konfiguracije, validiranje ispravnosti parametara konfiguracije i kontinuirano praćenje
+promjena konfiguracije instance steka.
+Alati za stekove poput Terraforma i CloudFormations podržavaju više načina
+postavljanja vrijednosti konfiguracionih parametara. Obično uključuju prosljeđivanje
+vrijednosti putem komandne linije, čitanje iz datoteka i omogućavanje infrastrukturnog koda
+da ih preuzima iz skladišta ključeva i vrijednosti [3].
+U sljedećem primjeru (slika 2.7) je predstavljena struktura projekta za infrastrukturni stek koji
+podržava web aplikaciju. Ovaj projekt pruža temeljni okvir za organizaciju resursa i
+komponenti potrebnih za izgradnju, implementaciju i testiranje web aplikacije.
+17
+Project/
+├── src/
+│ ├── web_server.irr
+│ ├── database.irr
+│ └── load_balancer.irr
+├── test/
+│ ├── unit_tests/
+│ └── integration_tests/
+└── README.md
+Slika 2.4. Primjer strukture projekta za stek koji podržava web aplikaciju
+2.3.1 Paterni i antipaterni konfigurisanja steka
+Paterne i antipaterne za konfigurisanje steka možete vidjeti u tabelama ispod (tabele 2.4
+i 2.5) [3][7].
+PATERNI
+Ručno postavljanje parametara steka Ovaj pristup podrazumijeva da korisnik
+ručno unosi vrijednosti parametara
+prilikom izvršavanja alata za upravljanje
+stekom. Koristan je za eksperimentisanje i
+učenje alata, ali nije preporučljiv za
+okruženja u kojima se zahtijeva
+automatsko primjenjivanje
+infrastrukturnog koda.
+Korištenje varijabli okruženja steka
+(environment variables)
+Ovaj obrazac podrazumijeva postavljanje
+vrijednosti parametara kao varijabli
+okruženja koje alat za stek koristi. To
+omogućava postavljanje parametara
+unaprijed i referenciranje tih
+promjenljivih u kodu steka.
+Skriptovani parametri Skriptovani parametri uključuju
+postavljanje vrijednosti parametara u
+18
+skriptu koji pokreće alat za stek. Moguće
+je napisati odvojenu skriptu za svako
+okruženje ili jednu skriptu koja uključuje
+vrijednosti za sva okruženja.
+Fajlovi za konfiguraciju steka Fajlovi za konfiguraciju steka upravljaju
+vrijednostima parametara za svaku
+instancu u odvojenim fajlovima. Ovi
+fajlovi se čuvaju zajedno sa kodom steka
+u sistemu za kontrolu verzija.
+Omotački stek Omotački stek koristi poseban projekt za
+infrastrukturni stek za svaku instancu
+kako bi uvezao komponentu koda steka.
+Svaki omotački projekt definiše
+vrijednosti parametara za jednu instancu
+steka.
+Parametri steka u okviru procesa
+isporuke
+Sa ovim obrascem, vrijednosti parametara
+se definišu u konfiguraciji procesa
+isporuke za svaku instancu.
+Registar parametara steka Registar parametara steka upravlja
+vrijednostima parametara za instance
+steka na centralnom mjestu, umjesto u
+kodu steka.
+Tabela 2.4. Paterni konfigurisanja steka
+19
+ANTIPATERNI
+Ručno postavljanje parametara steka Ručno unošenje vrijednosti parametara na
+komandnoj liniji može dovesti do grešaka
+i nije pogodno za automatizaciju procesa.
+Otvoreni skriptovani parametri Korištenje nesistematskog skriptiranja za
+parametre može rezultirati
+nekonzistentnim vrijednostima i otežati
+održavanje.
+Nedostatak konfiguracionih fajlova
+za stek
+Nedostatak odvojenih fajlova za
+konfiguraciju steka može otežati praćenje
+i upravljanje vrijednostima parametara za
+svaku instancu.
+Nedostatak dokumentacije i traganja
+za promjenama
+Pokušaj da se različita okruženja (razvoj,
+testiranje, produkcija) smjeste u isti stek
+može dovesti do konfuzije i problema sa
+upravljanjem.
+Nepostojanje registra parametara
+steka
+Nedostatak centralnog registra parametara
+steka može dovesti do poteškoća u
+upravljanju vrijednostima parametara za
+više instanci steka.
+Tabela 2.5. Antipaterni konfigurisanja steka
+20
+3. DIZAJN INFRASTRUKTURE
+Poglavlje „Dizajn infrastrukture“ opisuje pojedine tehnike i metode dizajna
+infrastrukture od osnovnih komponenti – resursa. Sadržane su i najbolje prakse, uočene i
+izučavane u posljednjem periodu u kom je razvoju infrastrukture posvećena veća pažnja.
+Posvećena je pažnja dubljem izučavanju modularizacije infrastrukture kao pandan-konceptu
+objektno-orijentisanom dizajnu u razvoju infrastrukture, kao i razvoju struktura višeg nivoa,
+što su suštinski stekovi izgrađeni od stekova.
+Dizajn infrastrukture predstavlja suštinski korak u procesu stvaranja i upravljanja
+složenim IT sistemima. Kako tehnologija postaje sveprisutna u današnjem poslovnom i
+tehničkom okruženju, pravilno planiranje i organizacija infrastrukture postaju od ključnog
+značaja za obezbjeđivanje efikasnog, skalabilnog i bezbjednog funkcionisanja sistema. Dizajn
+infrastrukture je ključni faktor za postizanje visokih performansi, bezbjednosti i efikasnosti u
+IT okruženjima.
+Ovo poglavlje istražuje fundamentalne koncepte i strategije dizajna infrastrukture,
+pružajući uvid u ključne aspekte koji oblikuju IT okruženja. Fokusiramo se na modularizaciju
+i razgraničavanje komponenti, izgradnju stekova kao osnovnih gradivnih blokova i razmatranje
+stekova kao komponenata šire infrastrukture.
+Razmatrat ćemo kako pravilno organizovati infrastrukturne resurse, kako izgraditi stekove koji
+se mogu ponovno koristiti kao temelj za složenije sisteme i kako postići visok nivo
+skalabilnosti i pouzdanosti u infrastrukturnom dizajnu.
+3.1 Modularizacija i razgraničavanje komponenti
+Ključna praksa za uspješno upravljanje dizajnom infrastrukture je razbijanje sistema na
+manje, jednostavnije dijelove. Uspješan sistem obično raste tokom vremena, sa više korisnika
+i više ljudi koji rade na njemu. Kako sistem raste, promjene postaju rizičnije i složenije, što
+često dovodi do komplikovanijih i vremenski zahtjevnijih procesa za upravljanje promjenama.
+21
+3.1.1 Modularizacija
+Cilj modularizacije je, kao što smo već naveli, razbijanje sistema na manje, autonomne
+komponente kako bi se olakšalo upravljanje promjenama, smanjio rizik i unaprijedila kvaliteta
+sistema. Modularizacija podržava ovaj cilj na nekoliko načina. Prvo, smanjuje dupliranje
+implementacija, što smanjuje broj izmjena koda potrebnih za isporuku određene promjene.
+Drugo, modularnost pojednostavljuje implementaciju tako što pruža komponente koje se mogu
+ponovo koristiti i sastavljati na različite načine. Ovo omogućava veću fleksibilnost u izgradnji
+infrastrukture. Treće, omogućava da se promjene lakše i bezbjednije vrše na manjoj
+komponenti bez potrebe za izmjenama drugih dijelova sistema. Manje komponente su lakše,
+bezbednije i brže za promjenu od većih.
+Ciljevi dobro dizajniranih komponenti:
+- Niska Kopčanost (Low Coupling): Kopčanost opisuje koliko komponenta
+zavisi od drugih komponenti[3]. Smanjenje kopčanosti olakšava izmjenu jedne
+komponente bez uticaja na druge dijelove sistema. To se postiže kroz dobro
+definisane interfejse i komunikaciju između komponenata.
+- Visoka Kohezija (High Cohesion): Kohezija se odnosi na to koliko su
+elementi unutar jedne komponente povezani i zajedno rade. Visoka kohezija
+znači da su elementi usmjereni ka istom cilju i da izvršavaju slične funkcije. To
+čini komponente čistijim i lakšim za razumijevanje.
+U razvoju softvera postoje mnoga pravila pisanja dobrog koda. Neka od njih su univerzalno
+primjenjiva i svoju aplikaciju mogu naći i u pisanju IaC koda. Pravila dizajniranja komponenti:
+1. Izbjegavanje dupliranja (Don't repeat yourself - DRY princip): Ovaj princip
+sugeriše da svaka informacija ili funkcionalnost treba imati jedno jasno mjesto u
+sistemu. Dupliranje koda ili podataka otežava održavanje sistema jer svaka izmjena
+zahtjeva promjene na više mjesta. DRY princip teži ka smanjenju dupliranja, čime se
+olakšava konzistentno održavanje i smanjuje rizik od grešaka.
+2. Pravilo kompozicije (Rule of Composition): Ovo pravilo se odnosi na kreiranje
+komponenata sistema tako da budu nezavisni i mogu se kombinovati ili zamijeniti bez
+uticaja na ostatak sistema. To omogućava lakše skaliranje i izmjenu sistema, jer
+promjene u jednoj komponenti ne bi trebalo da zahtijevaju velike promjene u drugim
+komponentama. Cilj je olakšati zamjenu ili proširenje dijelova sistema bez potrebe za
+izmjenama šireg sistema.
+3. Princip jednostavne odgovornosti (Single Responsibility Principle - SRP): SRP
+naglašava da svaka komponenta treba imati jednu jasno definisanu odgovornost ili
+svrhu. Ovo održava komponente fokusiranim na specifične zadatke i olakšava njihovo
+22
+4. 5. razumijevanje i održavanje. Komponente sa jednostavnom odgovornošću su čistije i
+manje podložne greškama.
+Izbjegavanje viška znanja (Demetrin zakon, Law of Demeter): Ovaj princip, također
+poznat kao princip najmanjeg znanja, sugeriše da komponenta ne bi trebala da ima više
+znanja o unutrašnjem funkcionisanju drugih komponenata nego što je potrebno. Ovo
+podrazumijeva smanjenje interakcija između komponenata na najmanji mogući nivo,
+kako bi se smanjila zavisnost i povećala nezavisnost komponenata. Ovo olakšava
+održavanje sistema i smanjuje efekat promena u jednoj komponenti na ostatak sistema.
+Izbegavanje cikličnih zavisnosti (No Circular Dependencies): Ciklične zavisnosti se
+javljaju kada komponente međusobno zavise jedna od druge u obliku petlji ili ciklusa.
+Ovo može dovesti do problema sa razumljivošću i održavanjem sistema, jer se
+promjene u jednoj komponenti mogu nepredvidivo proširiti kroz cikluse. Princip
+izbegavanja cikličnih zavisnosti sugeriše da treba pažljivo planirati odnose između
+komponenata kako bi se izbjegle ove nepoželjne situacije.
+Modularizacija također ima značaju ulogu pri testiranju, gdje je modularne komponente
+lakše testirati izolovano što olakšava pronalazak grešaka i lakše održavanje. Kontinuirano
+testiranje se postiže kroz dobro definisane granice između komponenata i korištenjem testova
+kao dio procesa razvoja. Tu dolazimo do pojma razgraničavanja komponenata.
+23
+3.1.2 Razgraničavanje komponenti
+Pored modularnosti, pravilno razgraničavanje komponenti je ključno. To znači da treba
+pažljivo razmotriti kako su komponente povezane i gdje se povlače granice između njih.
+Da bismo podijelili infrastrukturu odnosno odredili validne granice između komponenti
+potrebno je vršiti pronalazak “šavova” (eng. seams). Šavovi su mjesta gdje se može promijeniti
+ponašanje u sistemu bez direktnog uređivanja tog mjesta. Ideja je pronaći prirodna mjesta za
+crtanje granica između dijelova vašeg sistema, gdje možete stvoriti jednostavne, čiste tačke
+integracije.
+U svrhu optimizacije promjena gdje se nastoji dizajnirati komponente tako da promjene
+u sistemu možete napraviti lakše, nastale su određene strategije koje grupišu infrastrukturne
+elemente na osnovu određenih razmatranja: obrasci promjene, organizacione strukture,
+sigurnost i upravljanje, te otpornost i skaliranje. Strategije su sljedeće[3][7]:
+1. Uspostavljanje granica u skladu sa prirodnim obrascima promjene
+Baza efikasne optimizacije granica je razumijevanje njihovih prirodnih obrazaca, što
+podrazumijeva pronalaženje “šavova”, prirodnih mjesta gdje se promjene izvršavaju
+bez uređivanja drugih dijelova sistema. Razumijevanje komponenti koje često
+mijenjaju zajedno, kao dio iste promjene ili bliskih promjena preko komponenti,
+pomaže u strukturiranju koda radi veće kohezije i manje zavisnosti.
+2. Uspostavljanje granica u skladu sa životnim ciklusima komponenti
+Različiti dijelovi infrastrukture imaju različite cikluse. Organizovanje infrastrukturnih
+resursa u deployable (implementabilne) komponente, posebno stekove, prema njihovim
+ciklusima, pojednostavljuje upravljanje. Razdvajanje ovih elemenata u odvojene
+stekove može smanjiti rizike i olakšati upravljanje promjenama.
+3. Uspostavljanje granica u skladu sa organizacionim strukturama
+Conway-ov zakon kaže da sistemi obično odražavaju strukturu organizacije koja ga
+kreira[3]. To ima dva glavna značenja za dizajniranje sistema sa infrastrukturom. Prvo,
+izbjegavajte dizajniranje komponenata koje više timova treba da mijenjaju. Drugo,
+razmotrimo organizovanje timova kako bi odražavali arhitektonske granice koje
+želimo, prema "Inverznom Manevru Conway".
+4. Uspostavljanje granica koji podržavaju otpornost
+U slučaju zakazivanja neke od komponenti postoji mogućnost ponovne izgradnje
+komponente kao što je infrastrukturni stek. Za ponovnu izgradnju je potrebna osoba sa
+24
+5. 6. dubokim razumijevanjem infrastrukture. Potrebno je omogućiti automatski oporavak
+od oštećenja, tako da se i infrastrukturne komponente trebaju dizajnirati za brzi
+oporavak kojeg je lako automatizovati.
+Uspostavljanje granica koji podržavaju skaliranje
+Česta strategija za skaliranje sistema je dodavanje više instanci određenih
+komponenata, prilagođavanje potražnji. Primjerice, dodavanje više instanci usluge
+pregleda proizvoda kako bi se nosili s većim opterećenjem. Različiti dijelovi
+softverskog sistema mogu postati uski grlo, čak i bez obzira na infrastrukturu.
+Uspostavljanje granica u skladu sa sigurnosnim i upravljačkim aspektima
+Sigurnost, usklađenost i upravljanje štite podatke i osiguravaju pridržavanje propisa.
+Organizacije često grupišu infrastrukturne komponente prema regulativama i
+politikama koje se primjenjuju na njih. Ovo omogućava primjenu odgovarajućih mjera
+i olakšava upravljanje promjenama u skladu sa zahtjevima upravljanja.
+Zaključno, modularizacija i razgraničavanje komponenti su jedni od ključnih principa
+efikasnog upravljanja infrastrukturom. Olakšavanje promjena, održavanja i unapređivanja
+sistema omogućavaju pravilno dizajnirane komponente sa navedenim principima koji čine
+osnovu efikasnog upravljanja infrastrukturom u razvoju i radu sistema.
+3.2 Izgradnja stekova iz komponenti
+Izgradnja stekova iz komponenti odnosi se na pristup projektovanju i implementaciji
+infrastrukturnih stekova tako da se sastoje od modularnih komponenti ili blokova umjesto da
+budu monolitne i nefleksibilne cjeline. Neke od ključnih aspekata izgradnje stekova iz
+komponenti su modularnost, ponovna upotreba, fleksibilnost, testiranje i održavanje, skaliranje
+i jednostavnost[8]. Osnovna ideja modularnosti je razbijanje složenog steka na manje
+samostalne komponente čime se olakšava upravljanje i održavanje.
+Modularnost omogućava veću fleksibilnost u izboru tehnologija i alata za svaku
+komponentu, što znači da možete odabrati najprikladniju tehniku za svaku pojedinu
+funkcionalnost. Izgradnja stekova iz komponenti olakšava horizontalno skaliranje jer možete
+skalirati samo određene komponente koje zahtijevaju više resursa.
+25
+Stekove možemo posmatrati kao klase, te stoga možemo primijeniti i neke dizajn
+paterne iz oblasti objektno-orijentisane analize i dizajna i nad stekovima. Uzevši u obzir
+ključne aspekte koji se trebaju ispoštovati pri izgradnji stekova iz komponenti, možemo
+izdvojiti sljedeća dva paterna: Facade i Bundle [3].
+Facade patern (modul), također poznat kao omotački modul (wrapper module),
+pojednostavljuje interakciju s infrastrukturnim resursom unutar jezika ili platforme za
+upravljanje infrastrukturom. Pruža pojednostavljeni interfejs s ograničenim skupom
+parametara za pozivajući kod. Ovi parametri se koriste od strane modula kako bi pristupili
+osnovnom resursu, dok su određene vrijednosti za dodatne parametre unaprijed postavljene.
+Glavna prednost Facade modula je mogućnost standardizacije i pojednostavljenja upotrebe
+zajedničkih infrastrukturnih resursa, što čini kod stek čitljivijim i ponovo upotrebljivim.
+Njegova najefikasnija upotreba je za jednostavne slučajeve koji uključuju osnovne elemente
+infrastrukture (stek za umrežavanje, bazu podataka ili stekove aplikacija). Iako potiče
+dosljednost i sigurnost, možda ne odgovara svakom scenariju. Implementacija Facade paterna
+uključuje definisanje infrastrukturnog resursa s unaprijed postavljenim vrijednostima i
+nekoliko korisnički određenih parametara, često korištenjem deklarativnih jezika za
+infrastrukturu. Važno je razmotriti dodani sloj koda u vidu omotača, koji može utjecati na
+održavanje, otklanjanje problema i razumijevanje koda. Primjeri korištenja ovog paterna u
+Terraform alatu će biti opisani u okviru poglavlja 5. Primjer infrastrukture kroz dizajn i
+implementaciju pojedinačnih modula.
+Bundle patern (modul) pojednostavljuje upravljanje infrastrukturnim resursima tako
+što konsolidira povezane resurse putem pojednostavljenog interfejsa Ovaj tip modula obično
+definiše kolekciju međusobno povezanih resursa, često oko centralnog elementa. Bundle
+moduli, odnosno moduli za pakovanje, su korisni za smanjenje složenosti koda, eliminaciju
+redundancije i enkapsulaciju znanja o potrebnim komponentama za određene zadatke.
+Bundle moduli su posebno pogodni kada se radi s deklarativnim jezicima za upravljanje
+infrastrukturom i kada zahtjevi za resursima ostaju dosljedni u različitim scenarijima upotrebe.
+Međutim, ako je potrebna veća fleksibilnost i modul mora kreirati ili konfigurirati resurse na
+različite načine, ovisno o upotrebi, može biti bolje razviti odvojene module ili preći na
+imperativni jezik i kreirati entitet infrastrukturnog domena koristeći biblioteke cloud
+provajdera za upravljanje infrastrukturom kao što je AWS SDK4. Inženjer ili programer bi
+uvijek trebao imati na umu da moduli za pakovanje povremeno mogu izraditi više resursa nego
+što je potrebno, pa bi prvenstveno trebali razumjeti svrhu bundle modula i izbjegavati
+pretjeranu upotrebu.
+4 “Tools to Build on AWS.” Developer Tools - SDKs and Programming Toolkits for Building on AWS, Amazon
+Web Services, aws.amazon.com/developer/tools/. Accessed 17 Sept. 2023.
+26
+U praksi, moduli za pakovanje se deklarativno definišu kako bi obuhvatili usko povezane
+infrastrukturne elemente i pružili sveobuhvatno rješenje za određene svrhe. Iako moduli za
+pakovanje dijele neke sličnosti s Facade modulima (koji obuhvataju pojedinačne
+infrastrukturne resurse) i entitetima infrastrukturnog domena (AWS SDK, koji dinamički
+generišu resurse), oni zadovoljavaju različite potrebe i trebaju se birati na osnovu specifičnih
+zahtjeva vašeg upravljanja infrastrukturom. Primjeri korištenja ovog paterna se mogu pronaći
+u Poglavlju 5. Primjer infrastrukture u vidu implementacije modula code-repos i
+infrastructure.
+3.3 Stekovi kao komponente
+Stek obično predstavlja najvišu razinu komponente u infrastrukturnom sistemu. To je
+najveća jedinica koja se može definisati, opremiti i mijenjati nezavisno [3].
+Upotreba manjih stekova, od kojih se gradi infrastruktura omogućava brže i
+jednostavnije promjene koje poboljšavaju kvalitet. Sistem više stekova može biti optimalno
+funkcionalan ukoliko su stekovi koji ga grade optimalne veličine i ukoliko su veza između njih
+kohezivne i labave [3]. Integracija stekova obično uključuje jedan stek koji upravlja resursom
+koji je potreban drugom steku. Neke tehnike integracije mogu prouzrokovati čvrste veze među
+stekova, koje nisu pogodne za izvedbu promjena.
+Arhitektura bazirana na stekovima je sve popularnija u svijetu razvoja infrastrukture zbog svoje
+skalabilnosti i organizovanosti[8]. Kako bi se bolje razumjela korist ovog koncepta, razmotrit
+ćemo primjer integracije između web aplikacije i baze podataka pomoću stekova i Dependency
+Injection pristupa. Sljedeći primjer ima za cilj da ilustruje koncept otkrivanja ovisnosti između
+infrastrukturnih stekova, čime se postiže fleksibilnost i olakšava upravljanje složenim
+sistemima.
+U ovom primjeru, pokazat ćemo kako Dependency Injection omogućava neovisnu promjenu
+web aplikacije i baze podataka bez potrebe za čvrstim vezama između stekova. To olakšava
+održavanje i prilagodbu infrastrukture kako projekt raste.
+Primjer:
+Recimo da razvijamo web aplikaciju koja zahtijeva pristup bazi podataka. Odlučili smo se
+koristiti arhitekturu baziranu na stekovima kako bismo olakšali upravljanje i skaliranje. Imate
+dva steka, jedan za web aplikaciju i drugi za bazu podataka.
+27
+Web aplikacijski stek: U web aplikacijskom steku definišemo sve resurse potrebne za
+pokretanje web aplikacije, uključujući serverske instance, usluge za autentifikaciju i pristup
+resursima.
+web_app_stack:
+- name: "web-server"
+instance_type: "t2.micro"
+- name: "auth-service"
+instance_type: "t2.small"
+Slika 3.1. Primjer web aplikacijskog steka
+database_stack:
+- name: "database-server"
+instance_type: "db.m4.large"
+- name: "database"
+storage: "100GB"
+Slika 3.2. Primjer steka baze podataka
+Sada dolazi izazov integracije između ova dva steka. Umjesto direktnog upisivanja (hardcode)
+ovisnosti, koristit ćemo fleksibilniji pristup. Kao rezultat toga, moći ćemo promijeniti web
+aplikaciju ili bazu podataka neovisno jedno o drugom. Za rješenje integracije koristit ćemo
+Dependency Injection za otkrivanje ovisnosti između stekova. To znači da će web aplikacijski
+stek i baza podataka stek deklarisati ovisnosti kao parametre. Što možemo vidjeti na slici 3.3.
+28
+web_app_stack:
+- name: "web-server"
+instance_type: "t2.micro"
+- name: "auth-service"
+instance_type: "t2.small"
+- dependency:
+- stack: "database_stack"
+resource: "database"
+Slika 3.3. Primjer Dependency Injection-a
+Sada, umjesto da čvrsto povezujemo web aplikaciju s bazom podataka, koristit ćemo
+Dependency Injection za definisanje ovisnosti web aplikacije o resursu "database" iz baza
+podataka steka.
+Ovaj pristup omogućuje nam nezavisnu promjenu web aplikacije ili baze podataka bez
+potrebe za izravnom promjenom kodova drugog steka. To čini infrastrukturu fleksibilnijom i
+lakšom za održavanje kako projekat raste.
+29
+4. TERRAFORM
+Ovo poglavlje opisuje Terraform kao primarni alat korišten za izučavanje i opis
+upravljanja infrastrukturom koristeći alate kreirane za IaC i njemu srodne koncepte. Sadržani
+su osnovni postulati na kojima je baziran razvoj Terraforma, kao i podrobniji uvid u njegov
+način rada.
+Terraform je open-source alat za upravljanje infrastrukturom kao kod (Infrastructure as
+Code - IaC). Ovaj moćan alat omogućava inženjerima da definišu, upravljaju i automatski
+skaliraju infrastrukturu kroz tekstualne konfiguracione datoteke. Terraform je razvijen od
+strane HashiCorp-a i postao je ključni alat za DevOps timove i inženjere za automatizaciju
+procesa kreiranja i upravljanja infrastrukturom u oblaku, on-premises okruženjima ili bilo kojoj
+drugoj vrsti infrastrukture. Omogućava korisniku da definiše resurse u oblaku i na lokalnoj
+infrastrukturi putem konfiguracionih datoteka koje su čitljive čovjeku [4].
+Slika 4.1 Terraform logo5
+Infrastruktura kao kod (IaC) je koncept u kojem pišete i izvršavate kod kako biste
+definisali, implementirali, ažurirali i uništili svoju infrastrukturu. Ovo predstavlja važnu
+promjenu u razmišljanju, gdje se svi aspekti operacija tretiraju kao softver, čak i oni koji
+predstavljaju hardver [5]. Postoji 5 širokih kategorija alatki za IaC: ad hoc skripte (najdirektniji
+pristup automatizaciji je pisanje ad hoc skripti. Razbijate zadatak koji ste obavljali ručno na
+diskretne korake [5]), alati za upravljanje konfiguracijom (ovi alati pružaju sistem za
+definisanje i upravljanje konfiguracijama sistema i aplikacija), alati za kreiranje serverskih
+šablona (ovi alati omogućavaju kreiranje šablona (ili slika) servera sa unaprijed definisanim
+konfiguracijama), alati za orkestraciju (orkestracioni alati omogućavaju upravljanje
+sekvencijama akcija i resursima kako bi se postiglo željeno stanje infrastrukture) i alati za
+kreiranje infrastrukturnih resursa (ovi alati automatski kreiraju i konfigurišu infrastrukturu u
+oblaku ili na lokalnim serverima, provisioning).
+5 HashiCorp. “Terraform Logo”, dostupno on-line: https://cdn.rawgit.com/hashicorp/terraform-
+website/master/content/source/assets/images/logo-hashicorp.svg. [13.9.2023]
+30
+Posebnu pažnju ćemo obratiti na alate za kreiranje infrastrukturnih resursa. Alati za
+kreiranje infrastrukturnih resursa (provisioning) su alati koji se bave kreiranjem samih servera
+i resursa, umjesto da se bave konfiguracijom softvera koji se izvršava na tim serverima.
+Klasični alati za IaC, kao što su Terraform, AWS CloudFormation i OpenStack Heat, spadaju
+u ovu kategoriju[4].
+Neke od ključnih tačaka o alatima za dostavljanje resursa:
+1. Kreiranje infrastrukture: Ovi alati omogućavaju kreiranje servera i drugih
+infrastrukturnih resursa u oblaku ili na lokalnim serverima. To znači da možete
+automatski kreirati servere, baze podataka, keširanje, balansere opterećenja, redove,
+konfiguracije podsistema, postavke zaštite, pravila za rutiranje, SSL certifikate i gotovo
+svaki drugi aspekt vaše infrastrukture.
+2. Deklarativni pristup: Slično kao i drugi IaC alati, alati za dostavljanje resursa koriste
+deklarativni pristup. To znači da definišete željeno stanje infrastrukture u kodu, a alat
+se brine o tome kako da postigne to stanje.
+3. Koristi se u kombinaciji sa server templating: Alati za dostavljanje resursa često rade
+u tandemu sa alatima za kreiranje šablona (server templating tools). Na primjer, AMI
+koji se koristi u Terraform konfiguraciji može biti izgrađen pomoću alata za kreiranje
+šablona kao što je Packer.
+4. Nepromjenjiva infrastruktura (Immutable Infrastructure): Ova kombinacija alata
+često se koristi u praksi nemjerljive infrastrukture. Umjesto da ažurirate postojeće
+servere, kreira se novi set servera sa ažuriranim konfiguracijama i resursima, što
+pomaže u održavanju pouzdanosti i dosljednosti infrastrukture.
+4.1 Način rada Terraforma
+Terraform je open source alat napisan u programskom jeziku Go čiji se kod kompajlira
+u binarni fajl nazvan “terraform”. Navedeni binarni fajl se koristi prilikom implementiranja
+infrastrukture sa računara ili serverskog sistema za izgradnju."Terraform" binarni fajl obavlja
+API pozive u vaše ime ka jednom ili više provajdera, kao što su AWS, Azure, Google Cloud,
+DigitalOcean, OpenStack i drugi [5]. Ovo znači da Terraform koristi infrastrukturu koju ovi
+provajderi već koriste za svoje API servere, kao i mehanizme za autentikaciju koje već koristite
+sa tim provajderima [5].
+API pozivi koji se obavljaju se nalaze u Terraform konfiguracijama koje služe za specificiranje
+infrastrukture koju želimo da kreiramo.
+31
+# Definisanje AWS EC2 instance
+resource "aws_instance" "web_server" {
+ami = "ami-0c55b159cbfafe1f0"
+instance_type = "t2.micro"
+subnet_id = "subnet-0123456789abcdef0"
+key_name = "moj-kljuc"
+}
+# Definisanje AWS Elastic Load Balancera
+resource "aws_lb" "app_lb" {
+name = "my-load-balancer"
+internal = false
+load_balancer_type = "application"
+subnets = ["subnet-0123456789abcdef0"]
+}
+resource "aws_lb_target_group" "app_lb_tg" {
+name = "tf-example-lb-tg"
+port = 80
+protocol = "HTTP"
+vpc_id = aws_vpc.main.id
+}
+resource "aws_vpc" "main" {
+cidr_block = "10.0.0.0/16"
+}
+# Dodavanje EC2 instance u Elastic Load Balancer
+resource "aws_lb_target_group_attachment"
+"web_server_attachment" {
+target_group_arn = aws_lb.app_lb_tg.arn
+target_id = aws_instance.web_server.id
+}
+Slika 4.2. Primjer Terraform konfiguracije
+32
+Primjer sa slike 4.1 definiše AWS EC2 instancu (aws_instance) sa određenim AMI i tipom
+instance. Također, definiše AWS Elastic Load Balancer (aws_lb) i dodaje EC2 instancu u njega
+koristeći aws_lb_target_group_attachment. Ova konfiguracija ilustruje kako se može definisati
+infrastruktura sa Terraformom i povezati različite resurse zajedno[6].
+U nastavu ćemo predstaviti osnovne korake rada Terraforma:
+1. Definisanje infrastrukture kao koda (IaC):
+○ Korisnici definišu svoju infrastrukturu putem Terraform konfiguracionih
+datoteka. Ove datoteke koriste deklarativnu sintaksu koja opisuje željeno stanje
+infrastrukture, uključujući resurse kao što su serveri, baze podataka, mrežne
+konfiguracije, i mnoge druge komponente.
+2. Inicijalizacija projekta:
+○ Prije korištenja Terraform za upravljanje infrastrukturom, treba da pokrenete
+komandu terraform init. Ovo inicijalizuje projekat i preuzima
+neophodne module i provajdere koji će biti korišteni.
+3. Planiranje promjena:
+○ Terraform omogućava korisnicima da planiraju promjene prije primjene.
+Koristeći komandu terraform plan, Terraform analizira trenutno stanje
+infrastrukture i predviđa koje će se promjene desiti ako se primjene
+konfiguracije. Ovo je korisno za procenu uticaja promjena na infrastrukturu.
+4. Primjena konfiguracije:
+○ Kada smo zadovoljni planom promjena, koristimo komandu terraform
+apply da primijenimo konfiguraciju. Terraform će automatski kreirati,
+ažurirati ili uništiti resurse kako bi postigli željeno stanje.
+5. Održavanje infrastrukture:
+○ Terraform prati stanje infrastrukture i čuva ga u stanju datoteke, obično pod
+nazivom "terraform.tfstate". Ovo stanje se koristi kako bi Terraform znao
+trenutno stanje resursa i mogao da upravlja promjenama. Ukoliko se vrši
+ažuriranje ili dodavanje novih resursa, Terraform će generisati novu verziju
+stanja.
+6. Uništavanje Resursa:
+○ Kako bi se oslobodili resursi i infrastruktura, koristi se komanda terraform
+destroy. Ovo omogućava brisanje svih resursa definisanih u konfiguraciji.
+Važno je koristiti ovu komandu pažljivo, jer će uništiti infrastrukturu.
+33
+4.2 HCL
+HCL (HashiCorp Configuration Language) je deklarativni jezik koji omogućava
+definisanje infrastrukture kao koda (IaC) na način koji je lako čitljiv i razumljiv.
+HCL koristi deklarativni pristup za opisivanje stanja infrastrukture. Umjesto definisanja
+koraka kako se nešto postiže, definiše se ono što želi postići.
+Konfiguracije se često organizuju u blokove koji definišu resurse ili module. Blokovi sadrže
+atribute koji specificiraju karakteristike resursa[1].
+HCL omogućava definisanje promjenljivih i izraza u cilju postizanja dinamičnijih
+konfiguracija. To omogućava parametrizaciju konfiguracije i mogućnost ponovnog korištenja
+promjenljivih.
+HCL uključuje funkcije koje omogućavaju manipulaciju podacima unutar konfiguracija. Ovo
+je korisno za obradu podataka ili generisanje vrijednosti.
+HCL alatke za Terraform pružaju mogućnost validacije i formatiranja koda kako bi se održala
+konzistentnost i ispravnost konfiguracija.
+# Definisanje korisnika
+resource "aws_iam_user" "primjer" {
+name = "korisnik-1"
+# Postavljanje oznaka za korisnika
+tags = {
+Okruzenje = "Development"
+Department = "IT"
+}
+}
+Slika 4.3. Primjer bloka u Terraform konfiguraciji
+U primjeru slike 4.2, resource "aws_iam_user" "primjer " definiše AWS
+IAM korisnika (Identity and Access Management) sa imenom "primjer". Blok tags dodaje
+oznake korisniku kako bi se lakše organizovali resursi.
+Ovaj primjer ilustruje kako se koristi blok resource da se definiše resurs (IAM korisnik) i
+kako se dodaju atributi unutar tog bloka.
+34
+4.3 Provajderi
+Provajderi (Providers) su ključni dio Terraforma koji omogućavaju Terraformu da
+postiže interakciju sa različitim cloud provajderima, SaaS provajderima i drugim API-jima i
+deklarišu se unutar Terraform konfiguracija.
+Zadatak provajdera jeste dodavanje skupa tipova resursa i/ili izvora podataka kojima
+Terraform može upravljati, u protivnom Terraform ne bi imao mogućnost upravljanja nijednom
+vrstom infrastrukture. Da biste koristili resurse određenog provajdera, morate uključiti
+informacije o njemu u svoju konfiguraciju.
+Provajderi se distribuiraju odvojeno od Terraform-a, a jedan od glavnih direktorija javno
+dostupnih Terraform provajdera je “Terraform Registry”. “Terraform Registry” također
+uključuje dokumentaciju za širok spektar provajdera razvijenih od strane HashiCorp-a.
+Svaka vrsta resursa je implementirana od strane provajdera, što je dodatak koji
+Terraformu omogućava da pruži kolekciju vrsta resursa. Svaki provajder pruža resurse za
+upravljanje pojedinom platformom za infrastrukturu u oblaku ili na sopstvenom serverskom
+sistemu.
+Terraform obično automatski određuje koji provajder koristiti na osnovu imena vrste resursa.
+Po konvenciji, imena vrsta resursa obično počinju sa preferiranim lokalnim imenom njihovog
+provajdera. Kada se koristi više konfiguracija za jedan provajder, potrebno je koristiti meta-
+argument kako bi mogli ručno odabrati alternativnu konfiguraciju provajdera[1].
+4.4 Backend/bekend
+Backend u Terraformu je jedna od ključnih komponenti koja upravlja čuvanjem i
+dijeljenjem stanja infrastrukture koju upravljate putem Terraforma. Backend u Terraformu je
+servis ili mehanizam koji Terraform koristi za čuvanje svog stanja. Stanje predstavlja trenutno,
+upravljano Terraformom, stanje infrastrukture. To uključuje informacije o resursima, njihovim
+atributima i konfiguracijama.
+Bekendi omogućavaju dostupnost dijeljenih resursa timovima i olakšanu međusobnu
+razmjenu istih, u protivnom, neupotreba bekenda bi znatno otežala koordinaciju timova zbog
+toga što bi članovi morali ručno da održavaju lokalno stanje, dok u ovom slučaju rade na
+dijeljenim resursima.
+35
+Pored navedenog, bekend omogućava Terraformu da prati promjene u stanju infrastrukture i
+pravilno planira primjenu promjena.
+Neki od tipova bekenda za Terraform su: lokalno skladište, skladište u AWS S3, skladište u
+Azure Blob itd. Svaki bekend ima različitu konfiguraciju, odnosno različite zahtjeve za
+konfiguraciju koja se definiše u konfiguracionim fajlovima Terraforma.
+Terraform Cloud je usluga koja pruža cloud-based backend za Terraform. Ova usluga
+omogućava napredne funkcionalnosti kao što su upravljanje promjenama, timski rad i
+automatizacija primjene promjena[1].
+4.5 Resursi
+Resursi u Terraformu predstavljaju konkretnu komponentu infrastrukture koja se kreira,
+konfiguriše ili upravlja putem Terraforma. To mogu biti virtualne mašine, skladišta podataka,
+mrežni resursi, kontejneri, bazni resursi i mnoge druge komponente.
+Resursi se konfigurišu u Terraform konfiguracionim fajlovima. Konfiguracija resursa definiše
+parametre i opcije koje se primjenjuju na resurs prilikom njegovog kreiranja ili upravljanja.
+Resursi imaju svoja stanja koja Terraform održava u .tfstate fajlovima. Sadržaj
+stanja su informacije o trenutnom stanju resursa (IP adrese, identifikatori i ostali atributi).
+Također se pomoću stanja definišu promjene, tako što se definiše željeno stanje, a Terraform
+samostalno izračunava i primjenjuje promjene kako bi se postiglo zadano stanje.
+Resursi se često povezuju sa drugim resursima putem referenci i atributa. Na primjer,
+postoji mogućnost vezivanja web servera sa bazom podataka tako da server koristi DNS adresu
+baze podataka. Pored toga, resursi mogu biti zavisni jedni o drugima. Zavisnosti između resursa
+Terraform razriješava automatski.
+Radi organizacije i ponovne upotrebe koda, resursi se često grupišu u module. Moduli
+su setovi resursa i njihovih konfiguracija koje se mogu uvesti i koristiti u različitim dijelovima
+Terraform projekta. Različiti moduli resursa se često razvijaju i dijele unutar Terraform
+zajednice putem Terraform modul repozitorija.
+Terraform podržava mnoge različite tipove resursa u zavisnosti od cloud provajdera i servisa
+koji se koriste. Na primjer, za AWS možete koristiti aws_instance za kreiranje virtuelnih
+mašina, dok za Azure možete koristiti azurerm_virtual_machine.
+36
+Svaki resurs je vezan za određenog provajdera, koji definiše kako se taj resurs kreira i
+konfiguriše na određenoj platformi (npr. AWS, Azure, Google Cloud)[1][6].
+4.6 Modularizacija
+Kao što je već ranije opisano, moduli su kontejneri za više resursa koji se koriste
+zajedno. Svaki modul se sastoji od kolekcije .tf i/ili .tf.json fajlova koji se čuvaju
+zajedno u određenom direktoriju. Moduli imaju ulogu kod pojednostavljivanja i olakšavanja
+organizacije i ponoivne upotrebe Terraform konfiguracija.
+Moduli omogućavaju ponovnu upotrebu konfiguracija resursa. To znači da isti modul možete
+koristiti u različitim dijelovima ili projektima Terraform konfiguracije.
+Svaka Terraform konfiguracija ima najmanje jedan modul, poznat kao njen korijenski
+modul (eng. root module). Korijenski modul sadrži resurse definisane u .tf fajlovima u
+glavnom radnom direktoriju. Terraform modul (obično korijenski modul konfiguracije) ima
+mogućnost pozivanja drugih modula u svrhu uključivanja njihovih resursa u konfiguraciju.
+Modul koji je pozvan iz drugog modula često se naziva podmodulom (child module).
+Pored modula sa lokalnog datotečnog sistema, Terraform može učitati module sa javnih
+ili privatnih registrovanih izvora. Ovo omogućava objavljivanje modula koje drugi mogu
+koristiti i korištenje modula koje su drugi objavili. Terraform Registry je centralno mjesto gdje
+se nalaze javno dostupni Terraform moduli za konfiguraciju različitih vrsta infrastrukture. Ovi
+moduli su besplatni za upotrebu i Terraform ih može automatski preuzeti ako navedete
+odgovarajući izvor i verziju u bloku za poziv modula[1].
+Da bismo koristili module, koristite blokove modula u svojoj Terraform konfiguraciji.
+Blokovi modula definišu koji modul treba biti korišten i koji resursi iz tog modula treba da
+budu uključeni u konfiguraciju. Terraform omogućava upotrebu meta-argumenata (na primjer,
+for_each) u blokovima modula koji omogućavaju dinamičko upravljanje i ponovnu
+upotrebu modula koju smo gveć pomenuli.
+37
+5. PRIMJER INFRASTRUKTURE
+Poglavlje sadrži praktični primjer modularno implementirane infrastrukture koristeći
+Terraform kao IaC alat. Pokazni primjeri su definisani koristeći AWS provajder, te time je
+čitava pokazna infrastruktura bazirana na tom pružatelju usluga u oblaku (cloud provider).
+Kroz poglavlje, bit će opisani svi primijenjeni koncepti upravljanja infrastrukturom kroz
+Infrastructure-as-Code alate. Također, sadržana su i objašnjenja resursa, kao i pojedinačni
+dijagrami radi jednostavnijeg predstavljanja pokazne infrastrukture.
+Pokazna infrastruktura se zasniva na mikroservisnoj arhitekturi podržanoj od strane
+kontejner orkestratora, koji je u ovom slučaju ECS (Elastic Container Service, razvijen od
+strane Amazon Web Services)6. S obzirom na to da u fokusu nisu sami mikroservisi, već razvoj
+infrastrukture koristeći Terraform, implementirana su dva servisa – jedan tradicionalni
+frontend servis, a drugi tradicionalni bekend servis. Frontend se servira putem AWS-ove mreže
+za isporuku sadržaja (eng. Content Delivery Network, CDN) CloudFront (u daljem tekstu CF).
+Infrastrukturni projekat je dizajniran tako da su Terraform radna okruženja (workspace)
+ekvivalentna razvojnim okruženjima.
+IaC kod čitave infrastrukture kroz pojedinačne module i resurse moguće je pronaći u
+sekciji PRILOZI (Prilog 1-11). Kroz ovo poglavlje ćemo analizirati općenitu sliku
+infrastrukture kao i dizajn i implementaciju iste kroz principe i paterne opisane u poglavljima
+2 i 3 i za te svrhe će biti prikazani samo pojedinačni isječci koda.
+5.1 Opći pregled infrastrukture
+Pokazna infrastruktura je dizajnirana i implementirana kao klasična troslojna softverska
+arhitektura (3-tier) - frontend, bekend i baza podataka.
+Kao što je ranije navedeno, fokalne tačke infrastrukture su ECS - servis za orkestraciju
+kontejnera i CF - mreža za isporuku sadržaja, i ostatak infrastrukture je dizajniran tako da pruža
+podršku navedenim komponentama.
+6 Amazon Web Services, “What Is Amazon Elastic Container Service?”, dostupno on-line:
+https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html. [12.9.2023]
+38
+Komponente infrastrukture su organizovane u sljedeće slojeve:
+● Mreža - sastoji se od AWS-ovog servisa Virtual Private Cloud (VPC) i povezanih
+resursa
+● Skladišta podataka - predstavljena raznim AWS servisima korištenim za skladištenje
+raznih oblika podataka (S3 - Simple Storage Service, ECR - Elastic Container Registry
+i slično)
+● Sigurnost podataka - sadržani su ključevi za enkripciju podataka korištenjem AWS
+KMS (Key Management Service) servisa
+● Baza podataka - sastoji se od AWS-ove implementacije virtuelnih mašina koje sadrže
+baze podataka (virtuelnim mašinama upravlja cloud provajder)
+● Računarski servisi - resursi na kojima će se izvršavati kod naših aplikacija, kao i
+povezani resursi za komunikaciju sa istim
+● CDN - implementacija CloudFront distribucije koja će servirati naš frontend
+● CICD - resursi koji pružaju usluge kontinuirane integracije i kontinuirane isporuke i
+deployment-a
+Nakon što je opisan opći pregled infrastrukture, bitno je opisati i sadržaj samih
+pokaznih aplikacija, kao i međusloj infrastrukture i aplikacija u slučaju bekenda aplikacije, koji
+je u našem slučaju kontejnerizacija. Primarno, aplikacijski kod je jednostavni HTML sadržan
+u datoteci index.html, koja je ista za obje komponente našeg sistema. Pored index.html, bekend
+aplikacija sadrži i datoteku health.html koja se koristi pri provjeravanju zdravlja kontejnera
+(health check) u kom je aplikacija pokrenuta. Datoteka health.html sadrži sljedeće: „Health-
+check je uspjesan!“.
+Isječak koda 5.1 prikazuje sadržaj datoteke index.html
+<!DOCTYPE html>
+<html>
+<head>
+<title>Hello World Backend</title>
+</head>
+<body>
+<p>HELLO WORLD BACKEND.</p>
+<p>Jednostavna HTML stranica.</p>
+</body>
+</html>
+Isječak koda 5.1. Sadržaj datoteke index.html
+Sadržaj datoteke index.html za frontend aplikaciju je skoro identičan uz zamjenu riječi
+„Backend“ u bilo kom obliku sa riječi „Frontend“, u bilo kom obliku.
+39
+S obzirom na to da se radi o jednostavnim aplikacijama, kao web server je odabran nginx sa
+konfiguracijskim datotekama nginx.conf. Sadržaj nginx.conf za bekend aplikaciju je prikazan
+na isječku koda 5.2.
+server {
+listen 80;
+server_name localhost;
+root /usr/share/nginx/html;
+index index.php index.html;
+}
+Isječak koda 5.2. Sadržaj datoteke nginx.conf
+Isječak koda 5.3 sadrži Dockerfile manifest datoteku korištenu za bekend aplikaciju.
+FROM nginx:stable
+RUN rm /etc/nginx/conf.d/*
+COPY cicd/nginx.conf /etc/nginx/conf.d/
+COPY app/index.html /usr/share/nginx/html/
+ADD app/health.html /usr/share/nginx/html/health/
+EXPOSE 80
+Isječak koda 5.3. Sadržaj Dockerfile datoteke za bekend
+Frontend aplikacija se servira kroz S3 bucket, te stoga se ne kontejnerizira niti ima web
+server konfiguraciju.
+Datoteke buildspec.yml su YAML datoteke koje predstavljaju manifest datoteke za
+izvršavanje kroz pipeline.
+Isječci koda 5.4 i 5.5 prikazuju sadržaje buildspec datoteka za frontend i bekend,
+respektivno.
+40
+version: 0.2
+phases:
+pre_build:
+commands:
+- BUCKET_NAME=${PROJECT_NAME}-frontend-app-${ENV}
+- aws s3 sync ./app/ s3://${BUCKET_NAME}/ && echo "SUCCESSFULL FRONTEND
+UPLOAD" || echo "ERROR UPLOADING FRONTEND APP TO S3 BUCKET"
+Isječak koda 5.4. Buildspec manifest datoteka za frontend aplikaciju
+version: 0.2
+phases:
+pre_build:
+commands:
+- AWS_ID=$(aws sts get-caller-identity --query Account --output text)
+- REPOSITORY_URI=${AWS_ID}.dkr.ecr.${REGION}.amazonaws.com
+- echo ${REPOSITORY_URI}
+- aws ecr get-login-password --region ${REGION} | docker login --
+username AWS --password-stdin ${REPOSITORY_URI}
+- $(curl -o /usr/local/bin/ecs-cli https://s3.amazonaws.com/amazon-ecs-
+cli/ecs-cli-linux-amd64-v1.12.0)
+- $(chmod +x /usr/local/bin/ecs-cli)
+build:
+commands:
+- docker build -f cicd/Dockerfile -t $REPOSITORY_URI/${PROJECT_NAME}-
+${ENV}:latest . --build-arg app_env=${ENV}
+- docker tag $REPOSITORY_URI/${PROJECT_NAME}-${ENV}:latest
+$REPOSITORY_URI/${PROJECT_NAME}-${ENV}:backend-container
+- docker push $REPOSITORY_URI/${PROJECT_NAME}-${ENV}:backend-container
+post_build:
+commands:
+# generating image definition file; later to be used for deployment
+- echo Writing image definitions file...
+- echo $REPOSITORY_URI/${PROJECT_NAME}-${ENV}:backend
+- printf '[{"name":"backend-app","imageUri":"%s"}]'
+$REPOSITORY_URI/${PROJECT_NAME}-${ENV}:backend-container > image-
+definitions.json
+artifacts:
+files: image-definitions.json
+Isječak koda 5.5. Buildspec manifest datoteka za bekend aplikaciju
+41
+U slučaju frontend aplikacije, buildspec manifest sadrži naredbu za kopiranje sadržaja
+repozitorija u S3 bucket iz kog se servira rontend aplikacija. Bekend buildspec manifest sadrži
+niz koraka za dokerizaciju i smještanje Docker slike u ECR, što je AWS-ova implementacija
+Docker registara[6].
+Nakon što je dat kratki pregled infrastrukture i procesa i sadržaja unutar aplikacija i
+aplikativnih repozitorija, na slici 5.1 bit će prikazan dijagram infrastrukture.
+Slika 5.1. Dijagram infrastrukture
+5.2 Organizacija IaC koda i razvoj modula
+Kod je grupisan u više logičkih skupina predstavljenih sa dva korijenska modula, u
+zavisnosti od potreba ovog pokaznog projekta. Prvi korijenski modul, ujedno i najobimniji, je
+modul koji sadrži infrastrukturni dio i njegove podmodule. Pored korijenskog modula
+infrastrukture, postoji i (korijenski) modul za kreiranje resursa vezanih za kontinuiranu
+integraciju (eng. Continuous Integration, u daljem tekstu CI ili KI).
+Osnovna struktura datoteka je prikazana na slici 5.1.
+42
+terraform-master-thesis/
+├─ backend-app/
+│ ├── app/
+│ └── cicd/
+│ ├── buildspec.yml
+│ ├── Dockerfile
+│ └── nginx.conf
+├─ frontend-app/
+│ ├── app/
+│ └── cicd/
+│ ├── buidlspec.yml
+│ └── deploy.sh
+├─ code-repos/
+│ ├── modules/
+│ ├── main.tf
+│ └── outputs.tf
+├─ infrastructure/
+│ ├── modules/
+│ ├── main.tf
+│ └── outputs.tf
+├── .gitignore
+└── README.md
+Slika 5.2. Struktura datoteka projekta pokazne infrastrukture
+Direktorij modules u modulu code-repos sadrži jedan modul istog imena.
+Direktorij modules u modulu infrastructure sadrži infrastrukturne module.
+Slijedeći principe i najbolje prakse opisane u potpoglavlju 3.1 Modularizacija i
+razgraničavanje komponenti, prepoznati su i implementirani sljedeći moduli:
+● cicd – modul koji sadrži resurse vezane za procese kontinuirane integracije i
+isporuke (CICD ili CI/CD,
+● cloud_front – modul koji sadrži resurse vezane za AWS CloudFront (CDN):
+distributivna mreža (distribucija), izvor podataka za distribuciju, S3 bucket za
+perzistentno skladištenje podataka,
+● db – modul baze podataka koji sadrži resurse za kreiranje baze podataka – od
+podmreža u kojima će se server baze podataka nalaziti do same instance na kojoj
+će baza podataka biti,
+● ecr – jednostavan modul u kom se nalazi ECR repozitorij, AWS-ov servis
+registra Docker slika
+● ecs – orkestracijski modul koji sadrži sve komponente potrebne za kreiranje
+kontejnerskog klastera i servisa unutar njega
+● kms_key – modul za kreiranje KMS enkripcijskog ključa
+43
+● lb – modul koji sadrži resurse vezane za balansiranje opterećenja prema
+resursima dostupnim putem interneta ili interne mreže (load balancing),
+● s3 – S3 modul u kom se nalaze resursi za kreiranje S3 perzistentne pohrane
+objekata
+● vpc – jedan od većih modula po obimu resursa koji sadrži sve resurse potrebne
+za umrežavanje unutar AWS oblaka.
+Raspored resursa u navedene module je urađen u skladu sa principima navedenim u
+potpoglavlju 3.1.1 Modularizacija. Cilj rasporeda jeste bio da se postigne visoka kohezija
+(high cohesion) i niska kopčanost (loose coupling) među modulima. Time što svaki pojedinačni
+modul obnaša svoju ulogu unutar IaC projekta postignuta je visoka kohezija. Npr. moduli db i
+ecs su skroz neovisni jedan od drugog, ali su dio iste arhitekture. Promjena učinjena u modulu
+db neće uticati ni na jedan resurs unutar modula ecs. Odluka o ovakvoj organizaciji modula, u
+ovom i ostalim slučajevima, je postignuta na osnovu namjene resursa, smještenih u kategorije
+– mrežni resursi su i u sklopu AWS prostora uglavnom grupisani pod VPC servisom (neki se
+nalaze i dalje pod EC2, u trenutku pisanja ovog rada)[6]. Primjetno je da promjena nekog
+resursa u modulu vpc ipak utiče na neki drugi modul. Npr. promjenom IP CIDR raspona jedne
+privatne podmreže će zahtjeva i zamjenu bekend ECS task-a. Ovo nas dovodi do zaključka da
+cilj nije postići potpunu visoku koheziju komponenti, već težiti ka tome. U nekim slučajevima,
+kao što je slučaj gdje su resursi međusobno ovisni, jer se nalaze u slojevitoj hijerarhiji resursa,
+nije moguće postići apsolutno visoku koheziju. Na sreću, Terraform, kao alat, na osnovu
+provajdera resursa prepoznaje ugrađene poveznice među resursima i upozorava nas o
+destruktivnoj promjeni (zamjena resursa) ili u potpunosti obustavi proces promjene koju
+želimo postići u slučaju da indirektne poveznice među resursima.
+Drugi cilj pri dizajnu stabla modula jeste niska kopčanost. Niska kopčanost modula je
+postignuta izgradnjom dobrih interfejsa modula unutar infrastrukture. U Terraformu, interfejs
+modula je predstavljen kroz njegove ulaze u obliku varijabli (variable i ponekad locals) i izlaze
+u obliku doslovnih izlaza (outputs) i listinga resursa (lista svih resursa unutar modula i njihovih
+podrazumijevanih izlaza u vidu atributa resursa dostupnih za programatsko čitanje).
+Za primjer ilustracije implementacije niske kopčanosti unutar pokaznog
+infrastrukturnog projekta, koristi ćemo deklaracije modula vpc i kms_key, prikazane na
+isječku koda 5.6.
+module "kms_key" {
+source = "./modules/kms_key"
+region = local.region
+project-name = local.project-name
+aws-account-id = local.aws-account-id
+aws-kms-admin-username = local.aws-kms-admin-username
+}
+44
+module "vpc" {
+source = "./modules/vpc"
+region = local.region
+project-name = local.project-name
+vpc-cidr = local.vpc-cidr
+number-of-azs = local.number-of-azs
+az-ids = local.az-ids
+public-subnets-cidrs = local.public-subnets-cidrs
+private-subnets-cidrs = local.private-subnets-cidrs
+kms-key = module.kms_key.kms-key.arn
+depends_on = [
+module.kms_key
+]
+}
+Isječak koda 5.6. Deklaracije modula vpc i kms_key
+Interfejsi oba modula su predstavljena listingom ulaznih varijabli koje se očekuju (za
+vpc: region, project_name, vpc-cidr itd, a za kms_key: region, project_name, aws-account_id
+itd). Primjetno je da je varijabli kms-key unutar deklaracije vpc modula dodijeljena virjednost
+module.kms_key.kms-key.arn (predstavlja Amazon Resource Name KMS ključa). Modul vpc
+ovisi o modulu kms_key, ali njihova međuovisnost je prikazana prosljeđivanjem vrijednosti
+putem ulaznih varijabli i izlaza modula, umjesto direktnim pozivanjem resursa kms_key
+modula unutar vpc modula (što u Terraformovom modularnom dizajnu nije moguće – unutar
+modula vpc nije vidljiv kod modula kms_key). Kada se desi promjena u modulu kms_key, ona
+će biti kaskadno propagirana kroz module ovisne o njemu, te stoga nećemo istu promjenu
+morati praviti u tim modulima. Ovo je posljedica dizajna s ciljem visoke kohezije.
+Kao specifičan primjer visoke kohezije, koristit ćemo modul cicd čija je deklaracija
+predstavljena na isječku koda 5.7.
+45
+module "cicd" {
+source = "./modules/cicd"
+region = local.region
+manual-approval = local.manual-approval
+project-name = local.project-name
+aws-account-id = local.aws-account-id
+kms-key = module.kms_key.kms-key.arn
+git-branch = local.git-branch
+vpc-id = module.vpc.vpc-params.id
+private-subnet-ids = module.vpc.private-subnets.*.id
+private-subnet-arns = module.vpc.private-subnets.*.arn
+sns-email-address = local.sns-email-address
+s3-frontend-app = module.cloud_front.s3-frontend-app.arn
+ecr-backend-app = module.ecr.ecr-backend-app.arn
+ecs-cluster-backend-app = module.ecs.ecs-cluster-backend-app.name
+ecs-service-backend-app = module.ecs.ecs-service-backend-app.name
+}
+Isječak koda 5.7. Deklaracija modula cicd
+Ovaj modul je također dizajniran s ciljem visoke kohezije unutrašnjih resursa i niske
+kopčanosti s ostalim modulima, te se, na osnovu velikog broja modularnih vrijednosti poslanih
+kao ulazne varijable (vrijednosti koje počinju sa „module“), nalazi na najvišem sloju pokazne
+infrastrukture.
+Za razvoj modula, primijenjeni su sljedeći principi:
+1. Izbjegavanje dupliranja (Don't repeat yourself - DRY princip): Svaki modul je
+jedinstveno definisan i opisan. Svaki resurs unutar pojedinačnih modula nije dupliciran
+u drugim modulima. Ovo počiva na činjenici da svaki modul ima jedinstven zadatak
+unutar infrastrukturnog projekta pokazne infrastrukture, te posljedično nije ni
+deklarisan na više mjesta, tj. nije dupliran.
+2. Pravilo kompozicije (Rule of Composition): Svaki modul je definisan tako da bude
+neovisna komponenta sistema. Npr. zamijenimo li modul vpc sa nekim od službenih
+Terraform modula dostupnim u Terraform registru za preuzimanje, kohezija čitavog
+infrastrukturnog projekta će ostati neizmijenjena.
+3. Princip jednostavne odgovornosti (Single Responsibility Principle - SRP): Moduli
+su jedinstveno dizajnirani na bazi njihove funkcionalnosti i poziciji unutar slojevite
+hijerarhije resursa.
+4. Izbjegavanje viška znanja (Demetrin zakon, Law of Demeter): Moduli pokazne
+infrastrukture komuniciraju sa drugim modulima koristeći njihove interfejse (ulaze
+varijable i izlaze), te stoga ne pozivaju niti ovise o komponentama drugih modula
+(resursa ili podmodula), kao što je prethodno opisano.
+46
+5. Izbjegavanje cikličnih zavisnosti (No Circular Dependencies): Terraform kao alat
+sam po sebi ne dozvoljava postojanje cikličnih zavisnosti, te su stoga i moduli pokazne
+infrastrukture takvi da među njima ne postoje ciklične zavisnosti.
+5.3 Dizajn pojedinačnih modula
+Pri dizajnu cijelog infrastrukturnog projekta, korišten je top-down princip: prvo se
+pristupilo analizi potrebnih makrokomponenti infrastrukture, što su moduli, a nakon toga
+dizajnu pojedinačnih modula i analiza parametara resursa potrebnih za ispunjenje zahtjeva.
+Nakon što je pružen pregled principa korištenih pri implementaciji modula, ovo
+potpoglavlje će pružiti pregled principa korištenih za dizajn pojedinačnih modula.
+Korijenski moduli su dizajnirani tako da predstavljaju omotačke stekove za sve ostale
+module, te je omotački stek korišten kao primarni dizajn patern. Ovo je u skladu sa
+Terraformovom filozofijom koja nalaže da je najbolja praksa postojanje hijerarhije modula, u
+obliku stabla.
+Pri dizajnu svih modula, slijedio se patern steka usluge pri čemu je usluga, odnosno
+funkcionalnost, koju svaki od tih modula nudi opisano u prethodnom potpoglavlju: 5.2
+Organizacija IaC koda i razvoj modula. Listing datoteka pojedinačnih modula je dostupan
+unutar sekcije PRILOZI, pri čemu su prilozi razvrstani tako da svaki prilog predstavlja jedan
+modul.
+Na primjeru modula vpc možemo prikazati šablon koji se koristio pri organizaciji
+datoteka pojedinačnih modula. Potpuni kod modula vpc dostupan je u prilogu 2. Listing
+datoteka modula vpc je prikazan na slici 5.3.
+vpc/
+├─ aws_internet_gateway.tf
+├─ aws_nat.tf
+├─ aws_route_table_associations.tf
+├─ aws_route_table.tf
+├─ aws_subnet.tf
+├─ aws_vpc.tf
+├─ outputs.tf
+└─ variables.tf
+Slika 5.3. Listing datoteka modula vpc
+47
+Svaki modul sadrži dvije datoteke: variables.tf i outputs.tf. Datoteka variables.tf
+sadrži ulazne varijable modula, a datoteka outputs.tf sadrži sve direktne izlaze modula koji se
+ispisuju inženjeru na konzolni prozor i mogu se koristiti u drugim Terraform konfiguracijama.
+Ulazne varijable vpc modula su prikazane na isječku koda 5.8.
+variable "project-name" {
+type = string
+}
+variable "region" {
+type = string
+}
+variable "vpc-cidr" {
+type = string
+}
+variable "number-of-azs" {
+type = number
+}
+variable "az-ids" {
+type = string
+}
+variable "public-subnets-cidrs" {
+type = string
+}
+variable "private-subnets-cidrs" {
+type = string
+}
+variable "kms-key" {
+type = string
+}
+Isječak koda 5.8. Ulazne varijable modula vpc
+Isječak koda 5.9 prikazuje izlaze modula vpc.
+48
+output "vpc-params" {
+value = aws_vpc.vpc
+}
+output "public-subnets" {
+value = aws_subnet.public-subnets
+}
+output "private-subnets" {
+value = aws_subnet.private-subnets
+}
+Isječak koda 5.9. Izlazi modula vpc
+Za konfiguraciju pojedinačnih instanci steka, korišten je patern skriptovanih
+parametara pri čemu varijable predstavljaju parametre, a skriptovani paterni se nalaze u
+main.tf datoteci korijenskih modula. Vrijednosti pojedinačnih skriptovanih parametara su
+prikazani u isječku koda P1.1 unutar priloga 1 (pod locals) za infrastrukturni korijenski modul,
+a njihova dodjela pojedinačnim modulima je prikazana u deklaraciji pojedinačnih modula )pod
+ključnim riječima module).
+U slučaju grupa resursa u kojima su resursi istog tipa, a konfiguraciona razlika je
+minimalna, korišteno je generisanje resursa koristeći elemente Terraforma za grupisanje
+resursa (meta-argumente count, for_each i slično). Npr. u modulu vpc, javne i privatne mreže
+su generisane koristeći count meta-argument primijenjen nad listom CIDR blokova za ove
+grupe podmreža. Generisanje grupa javnih i privatnih podmreža je ilustrovano isječkom koda
+5.10.
+resource "aws_subnet" "public-subnets" {
+count = var.number-of-azs
+vpc_id = aws_vpc.vpc.id
+cidr_block = element(split(",", var.public-subnets-cidrs),
+count.index)
+availability_zone_id = element(split(",", var.az-ids), count.index)
+tags = {
+Name = format("${lower(var.project-name)}-public-subnet-%0d-
+${terraform.workspace}", count.index + 1)
+}
+}
+49
+resource "aws_subnet" "private-subnets" {
+count = var.number-of-azs
+vpc_id = aws_vpc.vpc.id
+cidr_block = element(split(",", var.private-subnets-cidrs),
+count.index)
+availability_zone_id = element(split(",", var.az-ids), count.index)
+tags = {
+Name = format("${lower(var.project-name)}-private-subnet-%0d-
+${terraform.workspace}", count.index + 1)
+}
+}
+Isječak koda 5.10. Generisanje grupa podmreža iz liste CIDR blokova
+Da bi se smanjio stepen kopčanosti (coupling) modula, umjesto direktnog
+prosljeđivanja identifikatora resursa potrebnih u drugom modulu (npr. naziv ili ARN TLS
+certifikata iz Amazon Certificate Manager registra), korišteni su Terraform izvori podataka
+(data sources) za dohvaćanje tih vrijednosti. Primjer toga je potražnja wildcard certifikata za
+domenu *.emirpita.com u modulu lb za potrebe povezivanja tog certifikata sa ALB interfejsom
+za HTTPS konekcije prema bekendu. Blok koda koji ilustruje spomenuto je prikazan u isječku
+koda 5.11, koji ujedno predstavlja sadržaj datoteke data_sources.tf lb modula.
+# AWS ELB Service Account
+data "aws_elb_service_account" "elb-sa" {}
+# AWS Caller Identity
+data "aws_caller_identity" "elb-sa" {}
+# Certificate Manager SSL Certificate
+data "aws_acm_certificate" "wildcard-ssl" {
+domain = "*.emirpita.com"
+types = ["AMAZON_ISSUED"]
+most_recent = true
+}
+Isječak koda 5.11. Data sources modula lb
+U prethodnom isječku koda, dodani su komentari radi lakšeg razumijevanja ostalih izvora
+podataka.
+Moduli vpc i lb su ovdje iskorišteni kao pokazni primjeri dizajna pojedinačnih
+modula. Svi moduli su dizajnirani koristeći paterne ilustrovane nad modulom vpc, prikazanim
+komponentama modula lb i poštujući sve principe opisane u poglavlju 2: Dizajn infrastrukture.
+50
+5.4 Primjena IaC koda
+Da bismo kreirali infrastrukturu definisanu IaC kodom pokazne infrastrukture, trebamo
+taj isti kod primijeniti koristeći Terraform. Preduslovi za kreiranje infrastrukture iz
+infrastrukturnog projekta su:
+● AWS CLI v2.0
+● Terraform (0.15)
+● Docker
+● AWS IAM korisnik sa administratoskim permisijama i konfigurisani kredencijali na
+default profilu AWS CLI
+● Postojanje domene i DNS servera za tu domenu (za pokaznu infrastrukturu, to je
+emirpita.com i DNS server je AWS Route53 Hosted Zone)
+● Kreiran S3 bucket koji će sadržavati Terraform bekend (specificiran sa
+S3_BUCKET_NAME unutar koda)
+● Dodijeljene smislene vrijednosti varijablama u locals oba korijenska modula (AWS
+regija, ID korisničkog računa itd; dostupno u prilogu 1)
+Nakon što su ispunjeni svi preduslovi, infrastrukturu je prvobitno potrebno inicijalizirati da
+bi se inicijalizirao Terraform bekend, a nakon toga i moduli i Terraform stanje.
+Na slici 5.4 prikazan je izlaz inicijalizacije modula infrastructure.
+Slika 5.4. terraform init
+51
+Nakon inicijalizacije, potrebno je kreirati Terraform radno okruženje i izabrati naziv („dev“ za
+razvojno development okruženje, „stg“ zs staging okruženje i „prod“ za produkcijsko
+okruženje). Ovo se postiže izvršavanjem naredbe terraform workspace new
+<dev|stg|prod> [1].
+Potom je potrebno izvršiti terraform plan za pregled planiranih promjena (kreacije,
+promjene ili brisanja pojedinačnih resursa) i terraform apply za izvršenje tih promjena [1].
+Ukoliko se kod izmijeni, potrebno je odabrati Terraform okruženje u kom želimo primijeniti te
+promjene naredbom terraform workspace select <dev|stg|prod>, a nakon toga
+terraform apply za izvršenje tih promjena [1].
+Na slici 5.5 prikazan je dio izlaza naredbe terraform plan nad projektom pokazne
+infrastrukture u „dev“ Terraform okruženju.
+Slika 5.5. terraform plan u dev Terraform radnom okruženju
+52
+ZAKLJUČAK
+Ovaj rad je dublje istraživao domen Infrastrukture kao Koda (IaC), ističući značaj
+automatizacije upravljanja infrastrukturom u savremenom digitalnom okruženju. Istraživanje
+IaC kao koncepta predstavlja ključnu ulogu u postizanju efikasnosti, skalabilnosti i dosljednosti
+u implementaciji i upravljanju infrastrukturom. Koncept infrastrukturnih stekova ilustrovao je
+kako organizacije mogu modularizirati svoju infrastrukturu, omogućavajući veću fleksibilnost
+i održivost. Također, dubinska analiza Terraforma prikazala je njegovu moć kao snažnog alata
+za ostvarivanje principa IaC, omogućavajući inženjerima definisanje i implementaciju
+infrastrukture na deklarativan i ponovljiv način.
+Praktična implementacija infrastrukture sa troslojne softverske arhitekture na AWS-u
+pomoću Terraforma ilustrovala je primjenu ovih koncepta u stvarnom svijetu. Pokazala je kako
+Terraform može pojednostaviti proces implementacije i održavanja infrastrukture, čineći je
+pristupačnom i upravljivom za organizacije različitih veličina. S obzirom na sve veću zavisnost
+poslovanja o resursima u oblaku, Terraform se nameće kao neprocjenjivo sredstvo za
+orkestraciju promjena u infrastrukturi i osiguravanje usklađenosti s rastućim zahtjevima.
+S obzirom na to da organizacije i dalje navigiraju kroz složenosti modernog upravljanja
+infrastrukturom, znanje i uvidi stečeni kroz ovaj rad pružaju čvrstu osnovu za optimizaciju i
+pojednostavljenje ovih procesa. Mogućnost primjene principa IaC, korištenje infrastrukturnih
+stekova i Terraform-ovih mogućnosti automatizacije osnažuju organizacije da brzo reaguju na
+promjenjive zahtjeve, smanje operativne troškove i unaprijede ukupno upravljanje
+infrastrukturom u digitalnom dobu.
+53
+LITERATURA
+[1] HashiCorp: "Infrastructure as Code", dostupno on-
+line:https://www.hashicorp.com/products/terraform/infrastructure-as-code [7.12.2021]
+[2] AIM Consulting: "Top Infrastructure as Code (IaC) Providers: Advantages, Best
+Practices, and Futures", dostupno on-line: https://aimconsulting.com/insights/top-
+infrastructure-as-code-iacproviders-advantages-best-practices-and-futures [7.12.2021]
+[3] Morris, Kief. “Principles of Cloud Age Infrastructure”. Infrastructure as Code:
+Dynamic Systems for the Cloud Age, 2nd ed., O'Reilly Media, 2020.
+[4] Howard, Michael “Terraform — Automating Infrastructure As A
+Service”
+[5] Brikman, Yevgeniy. Terraform - up and Running Writing Infrastructure as Code.
+O'Reilly Media, 2022.
+[6] Amazon: "AWS Documentation", dostupno on-line: https://docs.aws.amazon.com/
+[17.9.2023]
+[7] Austin Young: "Infrastructure As Code: A Comprehensive Guide To Managing
+Infrastructure As Code" Independently Published, 2019.
+[8] Wulf Schiemann: "Testing Infrastructure as Code (IaC): The Definitive Guide 2020",
+dostupno online: https://www.meshcloud.io/2020/03/13/testing-infrastructure-as-code/
+[7.12.2021]
+54
+PRILOZI
+PRILOG 1
+U ovom prilogu se nalaze isječci koda korijenskog modula naše infrastrukture.
+#==================================================================================================
+# Locals and Conditional Values
+#==================================================================================================
+locals {
+aws-account-id = "<AWS_ACCOUNT_ID>"
+region = "<AWS_REGION>"
+project-name = "<PROJECT_NAME>"
+aws-kms-admin-username = "<KMS_ADMIN_IAM_USERNAME>"
+sns-email-address = "<EMAIL_ADDRESS>"
+manual-approval = terraform.workspace == "prod" ? [1] : []
+number-of-azs = "<NUMBER_OF_AZs>"
+vpc-cidr = terraform.workspace == "dev" ? "10.0.0.0/16" : terraform.workspace ==
+"stg" ? "10.10.0.0/16" : terraform.workspace == "prod" ? "10.20.0.0/16" : ""
+az-ids = join(",", ["<AZ_ID_1>", "AZ_ID_2..."])
+public-subnets-cidrs = terraform.workspace == "dev" ? join(",", ["10.0.10.0/24",
+"10.0.20.0/24"]) : terraform.workspace == "stg" ? join(",", ["10.10.10.0/24", "10.10.20.0/24"]) :
+terraform.workspace == "prod" ? join(",", ["10.20.10.0/24", "10.20.20.0/24"]) : ""
+private-subnets-cidrs = terraform.workspace == "dev" ? join(",", ["10.0.30.0/24",
+"10.0.40.0/24"]) : terraform.workspace == "stg" ? join(",", ["10.10.30.0/24", "10.10.40.0/24"]) :
+terraform.workspace == "prod" ? join(",", ["10.20.30.0/24", "10.20.40.0/24"]) : ""
+ecr-number-of-images = terraform.workspace == "dev" ? 10 : terraform.workspace == "stg" ? 20 :
+terraform.workspace == "prod" ? 30 : ""
+rds-psql-version = terraform.workspace == "dev" ? "15.4" : terraform.workspace == "stg" ?
+"15.4" : terraform.workspace == "prod" ? "15.4" : ""
+rds-instance-class = terraform.workspace == "dev" ? "db.t3.micro" : terraform.workspace ==
+"stg" ? "db.t3.small" : terraform.workspace == "prod" ? "db.t3.small" : ""
+rds-multi-az = terraform.workspace == "dev" ? false : terraform.workspace == "stg" ?
+true : terraform.workspace == "prod" ? true : ""
+rds-allocated-storage = terraform.workspace == "dev" ? 20 : terraform.workspace == "stg" ? 100 :
+terraform.workspace == "prod" ? 100 : ""
+rds-max-allocated-storage = terraform.workspace == "dev" ? 100 : terraform.workspace == "stg" ? 500
+: terraform.workspace == "prod" ? 1000 : ""
+rds-retention-period = terraform.workspace == "dev" ? 7 : terraform.workspace == "stg" ? 35 :
+terraform.workspace == "prod" ? 35 : ""
+rds-apply-immediately = terraform.workspace == "dev" ? true : terraform.workspace == "stg" ?
+false : terraform.workspace == "prod" ? false : ""
+rds-deletion-protection = terraform.workspace == "dev" ? false : terraform.workspace == "stg" ?
+true : terraform.workspace == "prod" ? true : ""
+days-to-keep-lb-logs = terraform.workspace == "dev" ? 10 : terraform.workspace == "stg" ? 30 :
+terraform.workspace == "prod" ? 30 : ""
+fe-domain-name = terraform.workspace == "dev" ? "fe-tf-acc-dev.emirpita.com" :
+terraform.workspace == "stg" ? "fe-tf-acc-stg.emirpita.com" : terraform.workspace == "prod" ? "fe-tf-
+acc.emirpita.com" : ""
+be-domain-name = terraform.workspace == "dev" ? "be-tf-acc-dev.emirpita.com" :
+terraform.workspace == "stg" ? "be-tf-acc-stg.emirpita.com" : terraform.workspace == "prod" ? "be-tf-
+acc.emirpita.com" : ""
+ecs-number-of-tasks = terraform.workspace == "dev" ? 1 : terraform.workspace == "stg" ? 2 :
+terraform.workspace == "prod" ? 2 : ""
+git-branch = terraform.workspace == "dev" ? "develop" : terraform.workspace == "stg"
+? "staging" : terraform.workspace == "prod" ? "master" : ""
+}
+#==================================================================================================
+# TF Backend and Required Providers
+#==================================================================================================
+55
+terraform {
+backend "s3" {
+region = "eu-central-1"
+bucket = "<S3_BUCKET_NAME>"
+key = "infrastructure.tfstate"
+}
+required_providers {
+aws = {
+source = "hashicorp/aws"
+version = ">=3.50.0"
+}
+random = {
+source = "hashicorp/random"
+version = ">= 3.1"
+}
+null = {
+source = "hashicorp/null"
+version = ">= 3.1"
+}
+}
+required_version = ">= 0.15"
+}
+#==================================================================================================
+# TF Providers
+#==================================================================================================
+provider "aws" {
+profile = "default"
+region = "eu-central-1"
+}
+provider "aws" {
+profile = "default"
+region = "us-east-1"
+alias = "cert-profile"
+}
+#==================================================================================================
+# Modules
+#==================================================================================================
+module "kms_key" {
+source = "./modules/kms_key"
+region = local.region
+project-name = local.project-name
+aws-account-id = local.aws-account-id
+aws-kms-admin-username = local.aws-kms-admin-username
+}
+module "vpc" {
+source = "./modules/vpc"
+region = local.region
+project-name = local.project-name
+vpc-cidr = local.vpc-cidr
+number-of-azs = local.number-of-azs
+az-ids = local.az-ids
+public-subnets-cidrs = local.public-subnets-cidrs
+private-subnets-cidrs = local.private-subnets-cidrs
+kms-key = module.kms_key.kms-key.arn
+depends_on = [
+module.kms_key
+]
+56
+}
+module "s3" {
+source = "./modules/s3"
+project-name = local.project-name
+}
+module "ecr" {
+source = "./modules/ecr"
+project-name = local.project-name
+kms-key = module.kms_key.kms-key.arn
+ecr-number-of-images = local.ecr-number-of-images
+depends_on = [
+module.kms_key
+]
+}
+module "db" {
+source = "./modules/db"
+project-name = local.project-name
+vpc-id = module.vpc.vpc-params.id
+vpc-subnet-cidrs = concat(split(",", local.public-subnets-cidrs), split(",", local.private-
+subnets-cidrs))
+private-subnet-ids = module.vpc.private-subnets.*.id
+rds-psql-version = local.rds-psql-version
+rds-instance-class = local.rds-instance-class
+rds-multi-az = local.rds-multi-az
+kms-key = module.kms_key.kms-key.arn
+rds-allocated-storage = local.rds-allocated-storage
+rds-max-allocated-storage = local.rds-max-allocated-storage
+rds-retention-period = local.rds-retention-period
+rds-apply-immediately = local.rds-apply-immediately
+rds-deletion-protection = local.rds-deletion-protection
+depends_on = [
+module.vpc
+]
+}
+module "cloud_front" {
+source = "./modules/cloud_front"
+project-name = local.project-name
+fe-domain-name = local.fe-domain-name
+}
+module "lb" {
+source = "./modules/lb"
+project-name = local.project-name
+vpc-id = module.vpc.vpc-params.id
+public-subnet-ids = module.vpc.public-subnets.*.id
+days-to-keep-lb-logs = local.days-to-keep-lb-logs
+be-domain-name = local.be-domain-name
+}
+module "ecs" {
+source = "./modules/ecs"
+57
+region = local.region
+project-name = local.project-name
+ecs-number-of-tasks = local.ecs-number-of-tasks
+vpc-id = module.vpc.vpc-params.id
+private-subnet-ids = module.vpc.private-subnets.*.id
+alb-backend-app-security-group = module.lb.alb-backend-app-security-group.id
+alb-backend-app-target-group = module.lb.alb-backend-app-target-group.arn
+ecr-backend-app = module.ecr.ecr-backend-app.repository_url
+depends_on = [
+module.ecr
+]
+}
+module "cicd" {
+source = "./modules/cicd"
+region = local.region
+manual-approval = local.manual-approval
+project-name = local.project-name
+aws-account-id = local.aws-account-id
+kms-key = module.kms_key.kms-key.arn
+git-branch = local.git-branch
+vpc-id = module.vpc.vpc-params.id
+private-subnet-ids = module.vpc.private-subnets.*.id
+private-subnet-arns = module.vpc.private-subnets.*.arn
+sns-email-address = local.sns-email-address
+s3-frontend-app = module.cloud_front.s3-frontend-app.arn
+ecr-backend-app = module.ecr.ecr-backend-app.arn
+ecs-cluster-backend-app = module.ecs.ecs-cluster-backend-app.name
+ecs-service-backend-app = module.ecs.ecs-service-backend-app.name
+}
+Isječak koda P1.1. main.tf datoteka korijenskog modula
+58
+#==================================================================================================
+# CloudFront Distribution URL for Backend App
+#==================================================================================================
+output "cloudfront-distribution-url-frontend-app" {
+value = module.cloud_front.cloudfront-distribution-frontend-app.domain_name
+}
+#==================================================================================================
+# Load Balancer URL for Backend App
+#==================================================================================================
+output "alb-url-backend-app" {
+value = module.lb.alb-backnd-app.dns_name
+}
+#==================================================================================================
+# RDS Instance Endpoint for Backend App
+#==================================================================================================
+output "rds-endpoint-backend-app" {
+value = module.db.rds-endpoint-backend-app.endpoint
+sensitive = true
+}
+Isječak koda P1.2. Sadržaj datoteke outputs.tf korijenskog modula infrastrukture
+59
+PRILOG 2
+U ovom prilogu su sadržani isječci koda iz vpc modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "region" {
+type = string
+}
+variable "vpc-cidr" {
+type = string
+}
+variable "number-of-azs" {
+type = number
+}
+variable "az-ids" {
+type = string
+}
+variable "public-subnets-cidrs" {
+type = string
+}
+variable "private-subnets-cidrs" {
+type = string
+}
+variable "kms-key" {
+type = string
+}
+Isječak koda P2.1. Sadržaj datoteke variables.tf vpc modula
+60
+#==================================================================================================
+resource "aws_vpc" "vpc" {
+cidr_block = var.vpc-cidr
+enable_dns_hostnames = true
+enable_dns_support = true
+tags = {
+Name =
+"${var.project-name}-${terraform.workspace}"
+}
+}
+Isječak koda P2.2. Sadržaj datoteke aws_vpc.tf vpc modula
+#==================================================================================================
+resource "aws_subnet" "public-subnets" {
+count = var.number-of-azs
+vpc_id = aws_vpc.vpc.id
+cidr_block = element(split(",", var.public-subnets-cidrs), count.index)
+availability_zone_id = element(split(",", var.az-ids), count.index)
+tags = {
+Name = format("${lower(var.project-name)}-public-subnet-%0d-${terraform.workspace}", count.index +
+1)
+}
+}
+resource "aws_subnet" "private-subnets" {
+count = var.number-of-azs
+vpc_id = aws_vpc.vpc.id
+cidr_block = element(split(",", var.private-subnets-cidrs), count.index)
+availability_zone_id = element(split(",", var.az-ids), count.index)
+tags = {
+Name = format("${lower(var.project-name)}-private-subnet-%0d-${terraform.workspace}", count.index
++ 1)
+}
+}
+Isječak koda P2.3. Sadržaj datoteke aws_subnet.tf vpc modula
+#==================================================================================================
+resource "aws_route_table" "public-subnets-route-tables" {
+count = var.number-of-azs
+vpc_id = aws_vpc.vpc.id
+route {
+cidr_block = "0.0.0.0/0"
+gateway_id = aws_internet_gateway.internet-gateway.id
+}
+tags = {
+Name = format("${var.project-name}-route-table-for-public-subnet-%0d-${terraform.workspace}"
+,
+count.index + 1)
+}
+}
+resource "aws_route_table" "private-subnets-route-tables" {
+count = var.number-of-azs
+vpc_id = aws_vpc.vpc.id
+route = [{
+cidr_block = "0.0.0.0/0"
+nat_gateway_id = element(aws_nat_gateway.nat-gateway.*.id, count.index)
+instance_id = null
+ipv6_cidr_block = null
+local_gateway_id = null
+network_interface_id = null
+transit_gateway_id = null
+vpc_endpoint_id = null
+vpc_peering_connection_id = null
+carrier_gateway_id = null
+61
+core_network_arn = null
+destination_prefix_list_id = null
+egress_only_gateway_id = null
+gateway_id = null
+}]
+tags = {
+Name = format("${var.project-name}-route-table-for-private-subnet-%0d-${terraform.workspace}"
+,
+count.index + 1)
+}
+}
+Isječak koda P2.4. Sadržaj datoteke aws_route_table.tf vpc modula
+#==================================================================================================
+resource "aws_route_table_association" "public-subnets-association" {
+count = var.number-of-azs
+subnet_id = element(aws_subnet.public-subnets.*.id, count.index)
+route_table_id = element(aws_route_table.public-subnets-route-tables.*.id, count.index)
+}
+resource "aws_route_table_association" "private-subnets-association" {
+count = var.number-of-azs
+subnet_id = element(aws_subnet.private-subnets.*.id, count.index)
+route_table_id = element(aws_route_table.private-subnets-route-tables.*.id, count.index)
+}
+Isječak koda P2.5. Sadržaj datoteke aws_route_table_associations.tf vpc modula
+#==================================================================================================
+resource "aws_eip" "nat-eip" {
+count = var.number-of-azs
+vpc = true
+tags = {
+Name = format("${var.project-name}-nat-gateway-%0d-${terraform.workspace}", count.index + 1)
+}
+}
+resource "aws_nat_gateway" "nat-gateway" {
+count = var.number-of-azs
+allocation_id = element(aws_eip.nat-eip.*.id, count.index)
+subnet_id = element(aws_subnet.public-subnets.*.id, count.index)
+tags = {
+Name =
+"${terraform.workspace} - nat gateway"
+Environment = terraform.workspace
+CostCenter = "infrastructure"
+}
+depends_on = [aws_eip.nat-eip]
+}
+Isječak koda P2.6. Sadržaj datoteke aws_nat.tf vpc modula
+#==================================================================================================
+resource "aws_internet_gateway" "internet-gateway" {
+vpc_id = aws_vpc.vpc.id
+tags = {
+Name =
+"${var.project-name}-${terraform.workspace}"
+}
+}
+Isječak koda P2.7. Sadržaj datoteke aws_internet_gateway.tf vpc modula
+62
+PRILOG 3
+U ovom prilogu su sadržani isječci koda iz s3 modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+Isječak koda P3.1. Sadržaj datoteke variables.tf s3 modula
+#==================================================================================================
+resource "aws_s3_bucket" "data" {
+bucket =
+"${lower(var.project-name)}-data-${lower(terraform.workspace)}"
+acl = "private"
+force_destroy = true
+tags = {
+"Name" =
+"${lower(var.project-name)}-data-${lower(terraform.workspace)}"
+}
+}
+Isječak koda P3.2. Sadržaj datoteke aws_s3_bucket.tf s3 modula
+#==================================================================================================
+resource "aws_s3_bucket_public_access_block" "data" {
+bucket = aws_s3_bucket.data.id
+block_public_acls = true
+block_public_policy = true
+ignore_public_acls = true
+restrict_public_buckets = true
+}
+Isječak koda P3.3. Sadržaj datoteke aws_s3_bucket_public_access_block.tf s3 modula
+63
+PRILOG 4
+U ovom prilogu su sadržani isječci koda iz lb modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "vpc-id" {
+type = string
+}
+variable "public-subnet-ids" {
+type = list(string)
+default = []
+}
+variable "days-to-keep-lb-logs" {
+type = string
+}
+variable "be-domain-name" {
+type = string
+}
+Isječak koda P4.1. Sadržaj datoteke variables.tf lb modula
+#==================================================================================================
+output "alb-backend-app-security-group" {
+value = aws_security_group.backend-app
+}
+output "alb-backend-app-target-group" {
+value = aws_lb_target_group.backend-app
+}
+output "alb-backnd-app" {
+value = aws_lb.backend-app
+}
+Isječak koda P4.2. Sadržaj datoteke outputs.tf lb modula
+64
+#==================================================================================================
+data "aws_elb_service_account" "elb-sa" {}
+data "aws_caller_identity" "elb-sa" {}
+data "aws_acm_certificate" "wildcard-ssl" {
+domain = "*.emirpita.com"
+types = ["AMAZON_ISSUED"]
+most_recent = true
+}
+Isječak koda P4.3. Sadržaj datoteke data_sources.tf lb modula
+#==================================================================================================
+resource "aws_security_group" "backend-app" {
+name =
+"${lower(var.project-name)}-backend-app-alb-${terraform.workspace}"
+description = "${var.project-name} Backend App Application Load Balancer ${terraform.workspace}
+Environment"
+vpc_id = var.vpc-id
+ingress {
+from_port = 80
+to_port = 80
+protocol = "tcp"
+cidr_blocks = [
+"0.0.0.0/0"
+]
+}
+egress {
+from_port = 0
+to_port = 0
+protocol =
+"
+-1"
+cidr_blocks = [
+"0.0.0.0/0"
+]
+}
+ingress {
+from_port = 443
+to_port = 443
+protocol = "tcp"
+cidr_blocks = [
+"0.0.0.0/0"
+]
+}
+egress {
+from_port = 0
+to_port = 0
+protocol =
+"
+-1"
+cidr_blocks = [
+"0.0.0.0/0"
+]
+}
+tags = {
+Name =
+"${lower(var.project-name)}-backend-app-alb-${terraform.workspace}"
+}
+}
+Isječak koda P4.4. Sadržaj datoteke aws_security_group.tf lb modula
+65
+#==================================================================================================
+resource "aws_s3_bucket" "lb-access-logs" {
+bucket =
+"${lower(var.project-name)}-lb-access-logs-${terraform.workspace}"
+acl = "private"
+force_destroy = true
+policy = <<POLICY
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Principal": {
+"AWS": "arn:aws:iam::${data.aws_elb_service_account.elb-sa.id}:root"
+},
+"Action": "s3:PutObject",
+"Resource": "arn:aws:s3:::${lower(var.project-name)}-lb-access-logs-
+${terraform.workspace}/backend-app/AWSLogs/${data.aws_caller_identity.elb-sa.account_id}/*"
+},
+{
+"Effect": "Allow",
+"Principal": {
+"Service": "delivery.logs.amazonaws.com"
+},
+"Action": "s3:PutObject",
+"Resource": "arn:aws:s3:::${lower(var.project-name)}-lb-access-logs-
+${terraform.workspace}/backend-app/AWSLogs/${data.aws_caller_identity.elb-sa.account_id}/*",
+"Condition": {
+"StringEquals": {
+"s3:x-amz-acl": "bucket-owner-full-control"
+}
+}
+},
+{
+"Effect": "Allow",
+"Principal": {
+"Service": "delivery.logs.amazonaws.com"
+},
+"Action": "s3:GetBucketAcl",
+"Resource": "arn:aws:s3:::${lower(var.project-name)}-lb-access-logs-${terraform.workspace}"
+}
+]
+}
+POLICY
+lifecycle_rule {
+enabled = true
+expiration {
+days = var.days-to-keep-lb-logs
+}
+}
+tags = {
+Name =
+"${lower(var.project-name)}-lb-access-logs-${terraform.workspace}"
+}
+}
+Isječak koda P4.5. Sadržaj datoteke aws_s3_bucket.tf lb modula
+66
+#==================================================================================================
+resource "aws_lb" "backend-app" {
+name =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+internal = false
+load_balancer_type = "application"
+ip_address_type = "ipv4"
+subnets = var.public-subnet-ids
+security_groups = [
+aws_security_group.backend-app.id
+]
+access_logs {
+bucket = aws_s3_bucket.lb-access-logs.bucket
+prefix = "backend-app"
+enabled = true
+}
+tags = {
+"Name" =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+}
+}
+Isječak koda P4.6. Sadržaj datoteke aws_lb.tf lb modula
+#==================================================================================================
+resource "aws_lb_target_group" "backend-app" {
+name =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+protocol = "HTTP"
+port = 80
+target_type = "ip"
+vpc_id = var.vpc-id
+load_balancing_algorithm_type = "least_outstanding_requests"
+deregistration_delay = 30
+health_check {
+protocol = "HTTP"
+path = "/health/health.html"
+matcher = "200"
+}
+depends_on = [
+aws_lb.backend-app
+]
+tags = {
+"Name" =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+}
+}
+Isječak koda P4.7. Sadržaj datoteke aws_target_group.tf lb modula
+#==================================================================================================
+resource "aws_lb_listener" "backend-app-http" {
+load_balancer_arn = aws_lb.backend-app.arn
+port = 80
+protocol = "HTTP"
+default_action {
+type = "redirect"
+redirect {
+port = "443"
+protocol = "HTTPS"
+status_code = "HTTP_301"
+host = var.be-domain-name
+67
+path = "/#{path}"
+query = "#{query}"
+}
+}
+}
+resource "aws_lb_listener" "backend-app-https" {
+load_balancer_arn = aws_lb.backend-app.arn
+port = 443
+protocol = "HTTPS"
+ssl_policy = "ELBSecurityPolicy-2016-08"
+certificate_arn = data.aws_acm_certificate.wildcard-ssl.arn
+default_action {
+type = "redirect"
+redirect {
+port = "443"
+protocol = "HTTPS"
+status_code = "HTTP_301"
+host = var.be-domain-name
+path = "/#{path}"
+query = "#{query}"
+}
+}
+}
+Isječak koda P4.8. Sadržaj datoteke aws_listener.tf lb modula
+#==================================================================================================
+resource "aws_lb_listener_rule" "backend-app-http" {
+listener_arn = aws_lb_listener.backend-app-http.arn
+condition {
+host_header {
+values = [var.be-domain-name]
+}
+}
+action {
+type = "redirect"
+redirect {
+port = "443"
+protocol = "HTTPS"
+status_code = "HTTP_301"
+host = "#{host}"
+path = "/#{path}"
+query = "#{query}"
+}
+}
+}
+resource "aws_lb_listener_rule" "backend-app-https" {
+listener_arn = aws_lb_listener.backend-app-https.arn
+condition {
+host_header {
+values = [var.be-domain-name]
+}
+}
+action {
+type = "forward"
+target_group_arn = aws_lb_target_group.backend-app.arn
+}
+}
+Isječak koda P4.9. Sadržaj datoteke aws_listener_rules.tf lb modula
+68
+PRILOG 5
+U ovom prilogu su sadržani isječci koda iz kms-key modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "region" {
+type = string
+}
+variable "aws-account-id" {
+type = string
+}
+variable "aws-kms-admin-username" {
+type = string
+}
+Isječak koda P5.1. Sadržaj datoteke variables.tf kms-key modula
+#==================================================================================================
+output "kms-key" {
+value = aws_kms_key.kms-key
+}
+Isječak koda P5.2. Sadržaj datoteke outputs.tf kms-key modula
+#==================================================================================================
+resource "aws_kms_key" "kms-key" {
+key_usage = "ENCRYPT_DECRYPT"
+customer_master_key_spec = "SYMMETRIC_DEFAULT"
+deletion_window_in_days = 30
+is_enabled = true
+policy = <<EOF
+{
+"Version": "2012-10-17",
+"Id": "key-consolepolicy-2",
+"Statement": [
+{
+"Sid": "Enable IAM policies",
+"Effect": "Allow",
+"Principal": {"AWS": "arn:aws:iam::${var.aws-account-id}:root"},
+"Action": "kms:*",
+"Resource": "*"
+},
+{
+"Sid": "Allow access for Key Administrators",
+"Effect": "Allow",
+"Principal": {
+"AWS": "arn:aws:iam::${var.aws-account-id}:user/${var.aws-kms-admin-username}"
+},
+"Action": [
+"kms:Create*",
+"kms:Describe*",
+"kms:Enable*",
+"kms:List*",
+"kms:Put*",
+"kms:Update*",
+69
+"kms:Revoke*",
+"kms:Disable*",
+"kms:Get*",
+"kms:Delete*",
+"kms:TagResource",
+"kms:UntagResource",
+"kms:ScheduleKeyDeletion",
+"kms:CancelKeyDeletion",
+"kms:ReplicateKey",
+"kms:UpdatePrimaryRegion"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Principal": {
+"Service": "logs.${var.region}.amazonaws.com"
+},
+"Action": [
+"kms:Encrypt*",
+"kms:Decrypt*",
+"kms:ReEncrypt*",
+"kms:GenerateDataKey",
+"kms:Describe"
+],
+"Resource": "*"
+}
+]
+}
+EOF
+tags = {
+"Name" =
+"${var.project-name}-kms-key-${terraform.workspace}"
+}
+}
+Isječak koda P5.3. Sadržaj datoteke aws_kms_key.tf kms-key modula
+#==================================================================================================
+resource "aws_kms_alias" "kms-alias" {
+name = "alias/${var.project-name}-kms-key-${terraform.workspace}"
+target_key_id = aws_kms_key.kms-key.id
+}
+Isječak koda P5.4. Sadržaj datoteke aws_kms_alias.tf kms-key modula
+70
+PRILOG 6
+U ovom prilogu su sadržani isječci koda iz ecs modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "region" {
+type = string
+}
+variable "ecs-number-of-tasks" {
+type = string
+}
+variable "vpc-id" {
+type = string
+}
+variable "private-subnet-ids" {
+type = list(string)
+default = []
+}
+variable "alb-backend-app-security-group" {
+type = string
+}
+variable "alb-backend-app-target-group" {
+type = string
+}
+variable "ecr-backend-app" {
+type = string
+}
+Isječak koda P6.1. Sadržaj datoteke variables.tf ecs modula
+#==================================================================================================
+output "ecs-cluster-backend-app" {
+value = aws_ecs_cluster.backend-app
+}
+output "ecs-service-backend-app" {
+value = aws_ecs_service.backend-app
+}
+Isječak koda P6.2. Sadržaj datoteke outputs.tf ecs modula
+#==================================================================================================
+data "aws_ecs_task_definition" "backend-app" {
+task_definition = aws_ecs_task_definition.backend-app.family
+depends_on = [
+aws_ecs_task_definition.backend-app
+]
+}
+data "aws_iam_policy" "ecs-task-execution-role-policy" {
+arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+Isječak koda P6.3. Sadržaj datoteke data_sources.tf ecs modula
+71
+#==================================================================================================
+resource "aws_security_group" "backend-app-ecs-service" {
+name =
+"${lower(var.project-name)}-backend-app-ecs-service-${terraform.workspace}"
+description = "${var.project-name} Backend App ECS Service for ${terraform.workspace} Environment"
+vpc_id = var.vpc-id
+ingress {
+from_port = 80
+to_port = 80
+protocol = "tcp"
+security_groups = [
+var.alb-backend-app-security-group
+]
+}
+egress {
+from_port = 0
+to_port = 0
+protocol =
+"
+-1"
+cidr_blocks = ["0.0.0.0/0"]
+}
+tags = {
+Name =
+"${lower(var.project-name)}-backend-app-ecs-service-${terraform.workspace}"
+}
+}
+Isječak koda P6.4. Sadržaj datoteke aws_security_group.tf ecs modula
+#==================================================================================================
+resource "aws_iam_role" "ecs-task-execution-role" {
+name =
+"${lower(var.project-name)}-ecs-task-execution-role-${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Action": "sts:AssumeRole",
+"Principal": {
+"Service": "ecs-tasks.amazonaws.com"
+},
+"Effect": "Allow",
+"Sid": ""
+}
+]
+}
+EOF
+}
+Isječak koda P6.5. Sadržaj datoteke aws_iam_role.tf ecs modula
+#==================================================================================================
+resource "aws_iam_role_policy_attachment" "ecs-task-execution-role-policy-attachment" {
+role = aws_iam_role.ecs-task-execution-role.name
+policy_arn = data.aws_iam_policy.ecs-task-execution-role-policy.arn
+}
+Isječak koda P6.6. Sadržaj datoteke aws_iam_role_attachment.tf ecs modula
+#==================================================================================================
+resource "aws_ecs_task_definition" "backend-app" {
+family =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+network_mode = "awsvpc"
+requires_compatibilities = ["FARGATE"]
+execution_role_arn = aws_iam_role.ecs-task-execution-role.arn
+72
+memory = 512
+cpu = 256
+container_definitions = <<DEFINITION
+[
+{
+"name": "backend-app",
+"image": "${var.ecr-backend-app}:backend-container",
+"portMappings": [
+{
+"protocol": "tcp",
+"containerPort": 80,
+"hostPort": 80
+}
+],
+"cpu": 0,
+"environment": [],
+"essential": true,
+"volumesFrom": [],
+"mountPoints":[],
+"logConfiguration": {
+"logDriver": "awslogs",
+"options": {
+"awslogs-group": "/ecs/${lower(var.project-name)}-backend-app-${terraform.workspace}",
+"awslogs-region": "${var.region}",
+"awslogs-stream-prefix": "ecs"
+}
+}
+}
+]
+DEFINITION
+tags = {
+Name =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+}
+}
+Isječak koda P6.7. Sadržaj datoteke aws_ecs_task_definition.tf ecs modula
+73
+#==================================================================================================
+resource "aws_ecs_service" "backend-app" {
+launch_type = "FARGATE"
+task_definition =
+"${aws_ecs_task_definition.backend-
+app.family}:${max(aws_ecs_task_definition.backend-app.revision, data.aws_ecs_task_definition.backend-
+app.revision)}"
+cluster = aws_ecs_cluster.backend-app.arn
+name =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+desired_count = var.ecs-number-of-tasks
+deployment_minimum_healthy_percent = 100
+deployment_maximum_percent = 200
+network_configuration {
+subnets = var.private-subnet-ids
+security_groups = [
+aws_security_group.backend-app-ecs-service.id
+]
+assign_public_ip = false
+}
+load_balancer {
+target_group_arn = var.alb-backend-app-target-group
+container_name = "backend-app"
+container_port = "80"
+}
+depends_on = [
+var.alb-backend-app-target-group
+]
+}
+Isječak koda P6.8. Sadržaj datoteke aws_ecs_service.tf ecs modula
+#==================================================================================================
+resource "aws_ecs_cluster" "backend-app" {
+name = "${lower(var.project-name)}-backend-app-${terraform.workspace}"
+tags = {
+Name =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+}
+}
+Isječak koda P6.9. Sadržaj datoteke aws_ecs_cluster.tf ecs modula
+#==================================================================================================
+resource "aws_cloudwatch_metric_alarm" "backend-app-cpu-up" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+alarm_name =
+"${lower(var.project-name)}-backend-app-cpu-up-${terraform.workspace}"
+comparison_operator = "GreaterThanOrEqualToThreshold"
+evaluation_periods = 2
+metric_name = "CPUUtilization"
+namespace = "AWS/ECS"
+period = 60
+statistic = "Average"
+threshold = 50
+dimensions = {
+ClusterName = aws_ecs_cluster.backend-app.name
+ServiceName = aws_ecs_service.backend-app.name
+}
+alarm_actions = [
+aws_appautoscaling_policy.backend-app-cpu-up[count.index].arn
+]
+}
+74
+resource "aws_cloudwatch_metric_alarm" "backend-app-cpu-down" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+alarm_name =
+"${lower(var.project-name)}-backend-app-cpu-down-${terraform.workspace}"
+comparison_operator = "LessThanOrEqualToThreshold"
+evaluation_periods = 2
+metric_name = "CPUUtilization"
+namespace = "AWS/ECS"
+period = 60
+statistic = "Average"
+threshold = 30
+dimensions = {
+ClusterName = aws_ecs_cluster.backend-app.name
+ServiceName = aws_ecs_service.backend-app.name
+}
+alarm_actions = [
+aws_appautoscaling_policy.backend-app-cpu-down[count.index].arn
+]
+}
+resource "aws_cloudwatch_metric_alarm" "backend-app-memory-up" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+alarm_name =
+"${lower(var.project-name)}-backend-app-memory-up-${terraform.workspace}"
+comparison_operator = "GreaterThanOrEqualToThreshold"
+evaluation_periods = 2
+metric_name = "MemoryUtilization"
+namespace = "AWS/ECS"
+period = 60
+statistic = "Average"
+threshold = 60
+dimensions = {
+ClusterName = aws_ecs_cluster.backend-app.name
+ServiceName = aws_ecs_service.backend-app.name
+}
+alarm_actions = [
+aws_appautoscaling_policy.backend-app-memory-up[count.index].arn
+]
+}
+resource "aws_cloudwatch_metric_alarm" "backend-app-memory-down" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+alarm_name =
+"${lower(var.project-name)}-backend-app-memory-down-${terraform.workspace}"
+comparison_operator = "LessThanOrEqualToThreshold"
+evaluation_periods = 2
+metric_name = "MemoryUtilization"
+namespace = "AWS/ECS"
+period = 60
+statistic = "Average"
+threshold = 40
+dimensions = {
+ClusterName = aws_ecs_cluster.backend-app.name
+ServiceName = aws_ecs_service.backend-app.name
+}
+alarm_actions = [
+aws_appautoscaling_policy.backend-app-memory-down[count.index].arn
+]
+}
+Isječak koda P6.10. Sadržaj datoteke aws_cloudwatch_metric_alarm.tf ecs modula
+75
+#==================================================================================================
+resource "aws_cloudwatch_log_group" "backend-app" {
+name = "/ecs/${lower(var.project-name)}-backend-app-${terraform.workspace}"
+}
+Isječak koda P6.11. Sadržaj datoteke aws_cloudwatch_log_group.tf ecs modula
+#==================================================================================================
+resource "aws_appautoscaling_target" "backend-app" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+service_namespace = "ecs"
+resource_id = "service/${aws_ecs_cluster.backend-app.name}/${aws_ecs_service.backend-
+app.name}"
+scalable_dimension = "ecs:service:DesiredCount"
+min_capacity = 2
+max_capacity = 5
+}
+Isječak koda P6.12. Sadržaj datoteke aws_appautoscaling_target.tf ecs modula
+#==================================================================================================
+resource "aws_appautoscaling_policy" "backend-app-cpu-up" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+name =
+"${lower(var.project-name)}-backend-app-cpu-up-${terraform.workspace}"
+service_namespace = aws_appautoscaling_target.backend-app[count.index].service_namespace
+resource_id = aws_appautoscaling_target.backend-app[count.index].resource_id
+scalable_dimension = aws_appautoscaling_target.backend-app[count.index].scalable_dimension
+step_scaling_policy_configuration {
+adjustment_type = "ChangeInCapacity"
+cooldown = 180
+metric_aggregation_type = "Maximum"
+step_adjustment {
+metric_interval_lower_bound = 0
+scaling_adjustment = 1
+}
+}
+}
+resource "aws_appautoscaling_policy" "backend-app-cpu-down" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+name =
+"${lower(var.project-name)}-backend-app-cpu-down-${terraform.workspace}"
+service_namespace = aws_appautoscaling_target.backend-app[count.index].service_namespace
+resource_id = aws_appautoscaling_target.backend-app[count.index].resource_id
+scalable_dimension = aws_appautoscaling_target.backend-app[count.index].scalable_dimension
+step_scaling_policy_configuration {
+adjustment_type = "ChangeInCapacity"
+cooldown = 180
+metric_aggregation_type = "Maximum"
+step_adjustment {
+metric_interval_upper_bound = 0
+scaling_adjustment = -1
+}
+}
+}
+resource "aws_appautoscaling_policy" "backend-app-memory-up" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+name =
+"${lower(var.project-name)}-backend-app-memory-up-${terraform.workspace}"
+service_namespace = aws_appautoscaling_target.backend-app[count.index].service_namespace
+resource_id = aws_appautoscaling_target.backend-app[count.index].resource_id
+scalable_dimension = aws_appautoscaling_target.backend-app[count.index].scalable_dimension
+76
+step_scaling_policy_configuration {
+adjustment_type = "ChangeInCapacity"
+cooldown = 180
+metric_aggregation_type = "Maximum"
+step_adjustment {
+metric_interval_lower_bound = 0
+scaling_adjustment = 1
+}
+}
+}
+resource "aws_appautoscaling_policy" "backend-app-memory-down" {
+count = terraform.workspace == "stg" || terraform.workspace == "prod" ? 1 : 0
+name =
+"${lower(var.project-name)}-backend-app-memory-down-${terraform.workspace}"
+service_namespace = aws_appautoscaling_target.backend-app[count.index].service_namespace
+resource_id = aws_appautoscaling_target.backend-app[count.index].resource_id
+scalable_dimension = aws_appautoscaling_target.backend-app[count.index].scalable_dimension
+step_scaling_policy_configuration {
+adjustment_type = "ChangeInCapacity"
+cooldown = 180
+metric_aggregation_type = "Maximum"
+step_adjustment {
+metric_interval_upper_bound = 0
+scaling_adjustment = -1
+}
+}
+}
+Isječak koda P6.13. Sadržaj datoteke aws_appautoscaling_policy.tf ecs modula
+77
+PRILOG 7
+U ovom prilogu su sadržani isječci koda iz ecr modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "kms-key" {
+type = string
+}
+variable "ecr-number-of-images" {
+type = string
+}
+Isječak koda P7.1. Sadržaj datoteke variables.tf ecr modula
+#==================================================================================================
+output "ecr-backend-app" {
+value = aws_ecr_repository.backend-app
+}
+Isječak koda P7.2. Sadržaj datoteke outputs.tf ecr modula
+#==================================================================================================
+resource "aws_ecr_repository" "backend-app" {
+name = "${var.project-name}-${terraform.workspace}"
+encryption_configuration {
+encryption_type = "KMS"
+kms_key = var.kms-key
+}
+image_scanning_configuration {
+scan_on_push = true
+}
+tags = {
+"Name" =
+"${var.project-name}-${terraform.workspace}"
+}
+}
+Isječak koda P7.3. Sadržaj datoteke aws_ecr_repository.tf ecr modula
+78
+#==================================================================================================
+resource "aws_ecr_lifecycle_policy" "backend-app" {
+repository = aws_ecr_repository.backend-app.name
+policy = <<EOF
+{
+"rules": [
+{
+"rulePriority": 1,
+"description": "Keep last ${var.ecr-number-of-images} images",
+"selection": {
+"tagStatus": "any",
+"countType": "imageCountMoreThan",
+"countNumber": ${var.ecr-number-of-images}
+},
+"action": {
+"type": "expire"
+}
+}
+]
+}
+EOF
+}
+Isječak koda P7.4. Sadržaj datoteke aws_ecr_lifecycle_policy.tf ecr modula
+79
+PRILOG 8
+U ovom prilogu su sadržani isječci koda iz db modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "vpc-id" {
+type = string
+}
+variable "vpc-subnet-cidrs" {
+type = list(string)
+default = []
+}
+variable "private-subnet-ids" {
+type = list(string)
+default = []
+}
+variable "rds-psql-version" {
+type = string
+}
+variable "rds-instance-class" {
+type = string
+}
+variable "rds-multi-az" {
+type = string
+}
+variable "kms-key" {
+type = string
+}
+variable "rds-allocated-storage" {
+type = string
+}
+variable "rds-max-allocated-storage" {
+type = string
+}
+variable "rds-retention-period" {
+type = string
+}
+variable "rds-apply-immediately" {
+type = string
+}
+variable "rds-deletion-protection" {
+type = string
+}
+Isječak koda P8.1. Sadržaj datoteke variables.tf db modula
+80
+#==================================================================================================
+output "rds-endpoint-backend-app" {
+value = aws_db_instance.psql
+sensitive = true
+}
+Isječak koda P8.2. Sadržaj datoteke outputs.tf db modula
+#==================================================================================================
+data "aws_iam_policy" "rds-enhanced-monitoring-role" {
+arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+}
+Isječak koda P8.3. Sadržaj datoteke data_sources.tf db modula
+#==================================================================================================
+resource "random_password" "psql-password" {
+length = 32
+lower = true
+numeric = true
+special = false
+upper = true
+}
+Isječak koda P8.4. Sadržaj datoteke random_password.tf db modula
+#==================================================================================================
+resource "aws_security_group" "backend-psql" {
+name =
+"${var.project-name}-backend-psql-${terraform.workspace}"
+description = "${upper(var.project-name)} Backend PostgreSQL for ${upper(terraform.workspace)}
+Environment"
+vpc_id = var.vpc-id
+ingress {
+from_port = 5432
+to_port = 5432
+protocol = "tcp"
+cidr_blocks = var.vpc-subnet-cidrs
+}
+egress {
+from_port = 0
+to_port = 0
+protocol =
+"
+-1"
+cidr_blocks = ["0.0.0.0/0"]
+}
+tags = {
+Name =
+"${var.project-name}-backend-psql-${terraform.workspace}"
+}
+}
+Isječak koda P8.5. Sadržaj datoteke aws_security_group.tf db modula
+#==================================================================================================
+resource "aws_iam_role" "rds-monitoring-role" {
+name =
+"${var.project-name}-rds-monitoring-role-${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Action": "sts:AssumeRole",
+"Principal": {
+"Service": "monitoring.rds.amazonaws.com"
+},
+81
+"Effect": "Allow",
+"Sid": ""
+}
+]
+}
+EOF
+tags = {
+Name =
+"${var.project-name}-rds-monitoring-role-${terraform.workspace}"
+Description = "Role created using Terraform to grant RDS instance rights to enable enhanced
+monitoring"
+}
+}
+Isječak koda P8.6. Sadržaj datoteke aws_iam_role.tf db modula
+#==================================================================================================
+resource "aws_iam_role_policy_attachment" "rds-monitoring-role-policy-attachment" {
+role = aws_iam_role.rds-monitoring-role.name
+policy_arn = data.aws_iam_policy.rds-enhanced-monitoring-role.arn
+}
+Isječak koda P8.7. Sadržaj datoteke aws_iam_role_attachment.tf db modula
+#==================================================================================================
+resource "aws_db_subnet_group" "rds-subnet-group" {
+name = "${var.project-name}-subnet-group-${terraform.workspace}"
+subnet_ids = var.private-subnet-ids
+tags = {
+"Name" =
+"${var.project-name}-subnet-group-${terraform.workspace}"
+}
+}
+Isječak koda P8.8. Sadržaj datoteke aws_db_subnet_group.tf db modula
+#==================================================================================================
+resource "aws_db_parameter_group" "psql" {
+name =
+"${var.project-name}-psql-${terraform.workspace}"
+family = "postgres15"
+tags = {
+"Name" =
+"${var.project-name}-psql-${terraform.workspace}"
+}
+}
+Isječak koda P8.9. Sadržaj datoteke aws_db_parameter_group.tf db modula
+#==================================================================================================
+resource "aws_db_instance" "psql" {
+identifier =
+"${var.project-name}-psql-${terraform.workspace}"
+engine = "postgres"
+engine_version = var.rds-psql-version
+parameter_group_name = aws_db_parameter_group.psql.name
+port = "5432"
+instance_class = var.rds-instance-class
+db_subnet_group_name = aws_db_subnet_group.rds-subnet-group.id
+multi_az = var.rds-multi-az
+username = "postgresadmin"
+password = random_password.psql-password.result
+storage_encrypted = true
+kms_key_id = var.kms-key
+publicly_accessible = false
+storage_type = "gp3"
+allocated_storage = var.rds-allocated-storage
+max_allocated_storage = var.rds-max-allocated-storage
+82
+monitoring_interval = "60"
+monitoring_role_arn = aws_iam_role.rds-monitoring-role.arn
+backup_retention_period = var.rds-retention-period
+copy_tags_to_snapshot = true
+auto_minor_version_upgrade = true
+apply_immediately = var.rds-apply-immediately
+skip_final_snapshot = true
+deletion_protection = var.rds-deletion-protection
+vpc_security_group_ids = [
+aws_security_group.backend-psql.id
+]
+tags = {
+Name =
+"${var.project-name}-backend-psql-${terraform.workspace}"
+}
+}
+Isječak koda P8.10. Sadržaj datoteke aws_db_instance.tf db modula
+#==================================================================================================
+resource "aws_cloudwatch_log_group" "backend-app-parameter-group-logs" {
+name = "/aws/rds/instance/${aws_db_instance.psql.id}/upgrade"
+kms_key_id = var.kms-key
+}
+Isječak koda P8.11. Sadržaj datoteke aws_cloudwatch_group.tf db modula
+83
+PRILOG 9
+U ovom prilogu su sadržani isječci koda iz cloud_front modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "fe-domain-name" {
+type = string
+}
+Isječak koda P9.1. Sadržaj datoteke variables.tf cloud_front modula
+#==================================================================================================
+output "cloudfront-origin-access-identiti-frontend-app" {
+value = aws_cloudfront_origin_access_identity.frontend-app
+}
+output "s3-frontend-app" {
+value = aws_s3_bucket.frontend-app
+}
+output "cloudfront-distribution-frontend-app" {
+value = aws_cloudfront_distribution.frontend-app
+}
+Isječak koda P9.2. Sadržaj datoteke outputs.tf cloud_front modula
+#==================================================================================================
+provider "aws" {
+profile = "default"
+region = "us-east-1"
+alias = "cert-profile"
+}
+Isječak koda P9.3. Sadržaj datoteke main.tf cloud_front modula
+#==================================================================================================
+data "aws_acm_certificate" "wildcard-ssl" {
+provider = aws.cert-profile
+domain = "*.emirpita.com"
+types = ["AMAZON_ISSUED"]
+most_recent = true
+}
+Isječak koda P9.4. Sadržaj datoteke data_sources.tf cloud_front modula
+84
+#==================================================================================================
+resource "aws_s3_bucket" "frontend-app" {
+bucket =
+"${lower(var.project-name)}-frontend-app-${lower(terraform.workspace)}"
+acl = "private"
+force_destroy = true
+versioning {
+enabled = true
+}
+server_side_encryption_configuration {
+rule {
+apply_server_side_encryption_by_default {
+sse_algorithm = "AES256"
+}
+}
+}
+website {
+index_document = "index.html"
+}
+policy = <<EOF
+{
+"Id": "Policy1585217148347",
+"Version": "2012-10-17",
+"Statement": [
+{
+"Sid": "s3-frontend-app",
+"Action": [
+"s3:GetObject"
+],
+"Effect": "Allow",
+"Resource": "arn:aws:s3:::${lower(var.project-name)}-frontend-app-${terraform.workspace}/*",
+"Principal": {
+"AWS": [
+"${aws_cloudfront_origin_access_identity.frontend-app.iam_arn}"
+]
+}
+},
+{
+"Sid": "AllowSSLRequestsOnly",
+"Action": "s3:*",
+"Effect": "Deny",
+"Resource": [
+"arn:aws:s3:::${lower(var.project-name)}-frontend-app-${terraform.workspace}",
+"arn:aws:s3:::${lower(var.project-name)}-frontend-app-${terraform.workspace}/*"
+],
+"Condition": {
+"Bool": {
+"aws:SecureTransport": "false"
+}
+},
+"Principal": "*"
+}
+]
+}
+EOF
+tags = {
+Name =
+"${lower(var.project-name)}-frontend-app-${lower(terraform.workspace)}"
+}
+}
+Isječak koda P9.5. Sadržaj datoteke aws_s3_bucket.tf cloud_front modula
+85
+#==================================================================================================
+resource "aws_s3_bucket_public_access_block" "frontend-app" {
+bucket = aws_s3_bucket.frontend-app.id
+block_public_acls = true
+block_public_policy = true
+ignore_public_acls = true
+restrict_public_buckets = true
+}
+Isječak koda P9.6. Sadržaj datoteke aws_s3_bucket_public_access_block.tf cloud_front
+modula
+#==================================================================================================
+resource "aws_cloudfront_origin_access_identity" "frontend-app" {
+comment = "${var.project-name}-frontend-app-cloudfront-origin-access-identity-
+${terraform.workspace}"
+}
+Isječak koda P9.7. Sadržaj datoteke aws_cloudfront_origin_access_identity.tf cloud_front
+modula
+#==================================================================================================
+resource "aws_cloudfront_distribution" "frontend-app" {
+enabled = true
+is_ipv6_enabled = true
+comment =
+"${var.project-name} Frontend App CloudFront Distribution for
+${terraform.workspace} Environment"
+default_root_object = "index.html"
+http_version = "http2"
+aliases = [var.fe-domain-name]
+origin {
+domain_name = aws_s3_bucket.frontend-app.bucket_domain_name
+origin_id = "frontend-app"
+s3_origin_config {
+origin_access_identity = aws_cloudfront_origin_access_identity.frontend-
+app.cloudfront_access_identity_path
+}
+}
+custom_error_response {
+error_caching_min_ttl = 60
+error_code = 403
+response_code = 200
+response_page_path = "/index.html"
+}
+default_cache_behavior {
+compress = true
+allowed_methods = [
+"GET",
+"HEAD"
+]
+cached_methods = [
+"GET",
+"HEAD"
+]
+target_origin_id = "frontend-app"
+forwarded_values {
+query_string = false
+cookies {
+86
+forward = "none"
+}
+}
+viewer_protocol_policy = "redirect-to-https"
+min_ttl = 0
+default_ttl = 3600
+max_ttl = 86400
+}
+viewer_certificate {
+cloudfront_default_certificate = false
+acm_certificate_arn = data.aws_acm_certificate.wildcard-ssl.arn
+minimum_protocol_version = "TLSv1.2_2021"
+ssl_support_method = "sni-only"
+}
+restrictions {
+geo_restriction {
+restriction_type = "none"
+}
+}
+tags = {
+Name =
+"${var.project-name} Frontend App CloudFront Distribution for ${terraform.workspace}
+Environment"
+}
+}
+Isječak koda P9.8. Sadržaj datoteke aws_cloudfront_distribution.tf cloud_front modula
+87
+PRILOG 10
+U ovom prilogu su sadržani isječci koda iz cicd modula.
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+variable "manual-approval" {
+type = list(string)
+}
+variable "region" {
+type = string
+}
+variable "sns-email-address" {
+type = string
+}
+variable "kms-key" {
+type = string
+}
+variable "s3-frontend-app" {
+type = string
+}
+variable "ecr-backend-app" {
+type = string
+}
+variable "vpc-id" {
+type = string
+}
+variable "private-subnet-ids" {
+type = list(string)
+default = []
+}
+variable "private-subnet-arns" {
+type = list(string)
+default = []
+}
+variable "aws-account-id" {
+type = string
+}
+variable "git-branch" {
+type = string
+}
+variable "ecs-cluster-backend-app" {
+type = string
+}
+variable "ecs-service-backend-app" {
+88
+type = string
+}
+Isječak koda P10.1. Sadržaj datoteke variables.tf cicd modula
+#==================================================================================================
+data "aws_iam_policy" "amazon-ecs-full-access" {
+arn = "arn:aws:iam::aws:policy/AmazonECS_FullAccess"
+}
+#CodeCommit Repositories
+data "aws_codecommit_repository" "frontend-app-repo" {
+repository_name = "${var.project-name}-frontend-app-repo"
+}
+data "aws_codecommit_repository" "backend-app-repo" {
+repository_name = "${var.project-name}-backend-app-repo"
+}
+Isječak koda P10.2. Sadržaj datoteke data_sources.tf cicd modula
+#==================================================================================================
+resource "aws_sns_topic" "codepipeline-approval" {
+count = terraform.workspace == "prod" ? 1 : 0
+name =
+"${lower(var.project-name)}-codepipeline-approval-${terraform.workspace}"
+display_name = "${lower(var.project-name)}-codepipeline-approval-${terraform.workspace}"
+tags = {
+"Name" =
+"${lower(var.project-name)}-codepipeline-approval-${terraform.workspace}"
+}
+}
+Isječak koda P10.3. Sadržaj datoteke aws_sns_topic.tf cicd modula
+#==================================================================================================
+resource "aws_sns_topic_subscription" "codepipeline-approval" {
+count = terraform.workspace == "prod" ? 1 : 0
+endpoint = var.sns-email-address
+protocol = "email"
+topic_arn = aws_sns_topic.codepipeline-approval[count.index].arn
+}
+Isječak koda P10.4. Sadržaj datoteke aws_sns_topic.tf cicd modula
+#==================================================================================================
+resource "aws_security_group" "backend-app-codebuild-deploy" {
+name =
+"${lower(var.project-name)}-backend-app-codebuild-deploy-${terraform.workspace}"
+description = "${var.project-name} Backend App Codebuild Deploy Project for ${terraform.workspace}
+Environment"
+vpc_id = var.vpc-id
+egress {
+from_port = 0
+to_port = 0
+protocol =
+"
+-1"
+cidr_blocks = ["0.0.0.0/0"]
+}
+tags = {
+Name =
+"${lower(var.project-name)}-backend-app-codebuild-deploy-${terraform.workspace}"
+}
+}
+Isječak koda P10.5. Sadržaj datoteke aws_security_group.tf cicd modula
+89
+#==================================================================================================
+resource "aws_s3_bucket" "codepipelines" {
+bucket =
+"${lower(var.project-name)}-codepipelines-${terraform.workspace}"
+acl = "private"
+force_destroy = true
+server_side_encryption_configuration {
+rule {
+apply_server_side_encryption_by_default {
+sse_algorithm = "aws:kms"
+kms_master_key_id = var.kms-key
+}
+}
+}
+tags = {
+"Name" =
+"${lower(var.project-name)}-codepipelines-${terraform.workspace}"
+}
+}
+Isječak koda P10.6. Sadržaj datoteke aws_s3_bucket.tf cicd modula
+#==================================================================================================
+resource "aws_s3_bucket_public_access_block" "codepipelines" {
+bucket = aws_s3_bucket.codepipelines.id
+block_public_acls = true
+block_public_policy = true
+ignore_public_acls = true
+restrict_public_buckets = true
+}
+Isječak koda P10.7. Sadržaj datoteke aws_s3_bucket_public_access_block.tf cicd modula
+#==================================================================================================
+resource "aws_iam_role" "frontend-app-codebuild-deploy" {
+name =
+"${lower(var.project-name)}-frontend-app-codebuild-deploy-service-role-
+${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Principal": {
+"Service": "codebuild.amazonaws.com"
+},
+"Action": "sts:AssumeRole"
+}
+]
+}
+EOF
+}
+resource "aws_iam_role" "backend-app-codebuild-deploy" {
+name =
+"${lower(var.project-name)}-backend-app-codebuild-deploy-service-role-
+${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Principal": {
+90
+"Service": "codebuild.amazonaws.com"
+},
+"Action": "sts:AssumeRole"
+}
+]
+}
+EOF
+}
+resource "aws_iam_role" "frontend-app-codepipeline" {
+name =
+"${lower(var.project-name)}-frontend-app-codepipeline-service-role-
+${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Principal": {
+"Service": "codepipeline.amazonaws.com"
+},
+"Action": "sts:AssumeRole"
+}
+]
+}
+EOF
+}
+resource "aws_iam_role" "frontend-app-cloud-watch-event" {
+name =
+"${lower(var.project-name)}-frontend-app-cloud-watch-event-service-role-
+${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Sid": "",
+"Effect": "Allow",
+"Principal": {
+"Service": "events.amazonaws.com"
+},
+"Action": "sts:AssumeRole"
+}
+]
+}
+EOF
+}
+resource "aws_iam_role" "backend-app-codepipeline" {
+name =
+"${lower(var.project-name)}-backend-app-codepipeline-service-role-
+${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Principal": {
+"Service": "codepipeline.amazonaws.com"
+},
+"Action": "sts:AssumeRole"
+}
+]
+}
+91
+EOF
+}
+resource "aws_iam_role" "backend-app-cloud-watch-event" {
+name =
+"${lower(var.project-name)}-backend-app-cloud-watch-event-service-role-
+${terraform.workspace}"
+assume_role_policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Sid": "",
+"Effect": "Allow",
+"Principal": {
+"Service": "events.amazonaws.com"
+},
+"Action": "sts:AssumeRole"
+}
+]
+}
+EOF
+}
+Isječak koda P10.8. Sadržaj datoteke aws_iam_role.tf cicd modula
+#==================================================================================================
+resource "aws_iam_role_policy" "frontend-app-codebuild-deploy" {
+name =
+"${lower(var.project-name)}-frontend-app-codebuild-deploy-service-role-policy-
+${terraform.workspace}"
+role = aws_iam_role.frontend-app-codebuild-deploy.name
+policy = <<POLICY
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Resource": [
+"*"
+],
+"Action": [
+"logs:CreateLogGroup",
+"logs:CreateLogStream",
+"logs:PutLogEvents"
+]
+},
+{
+"Effect": "Allow",
+"Action": [
+"ec2:CreateNetworkInterface",
+"ec2:DescribeDhcpOptions",
+"ec2:DescribeNetworkInterfaces",
+"ec2:DeleteNetworkInterface",
+"ec2:DescribeSubnets",
+"ec2:DescribeSecurityGroups",
+"ec2:DescribeVpcs"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Action": [
+"s3:*"
+],
+92
+"Resource": [
+"${aws_s3_bucket.codepipelines.arn}",
+"${aws_s3_bucket.codepipelines.arn}/*",
+"${var.s3-frontend-app}",
+"${var.s3-frontend-app}/*"
+]
+}
+]
+}
+POLICY
+}
+resource "aws_iam_role_policy" "backend-app-codebuild-deploy" {
+count = length(var.private-subnet-arns)
+name = format("${lower(var.project-name)}-backend-app-codebuild-deploy-service-role-policy-0%d-
+${terraform.workspace}", count.index + 1)
+role = aws_iam_role.backend-app-codebuild-deploy.name
+policy = <<POLICY
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Resource": [
+"*"
+],
+"Action": [
+"logs:CreateLogGroup",
+"logs:CreateLogStream",
+"logs:PutLogEvents"
+]
+},
+{
+"Effect": "Allow",
+"Action": [
+"ec2:CreateNetworkInterface",
+"ec2:DescribeDhcpOptions",
+"ec2:DescribeNetworkInterfaces",
+"ec2:DeleteNetworkInterface",
+"ec2:DescribeSubnets",
+"ec2:DescribeSecurityGroups",
+"ec2:DescribeVpcs"
+],
+"Resource": "*"
+},
+{
+"Sid":"GetAuthToken",
+"Effect":"Allow",
+"Action":[
+"ecr:GetAuthorizationToken"
+],
+"Resource": "*"
+},
+{
+"Sid":"ManageRepositoryContents",
+"Effect":"Allow",
+"Action":[
+"ecr:BatchCheckLayerAvailability",
+"ecr:GetDownloadUrlForLayer",
+"ecr:GetRepositoryPolicy",
+"ecr:DescribeRepositories",
+"ecr:ListImages",
+"ecr:DescribeImages",
+93
+"ecr:BatchGetImage",
+"ecr:InitiateLayerUpload",
+"ecr:UploadLayerPart",
+"ecr:CompleteLayerUpload",
+"ecr:PutImage"
+],
+"Resource": "${var.ecr-backend-app}"
+},
+{
+"Effect": "Allow",
+"Action": [
+"ec2:CreateNetworkInterfacePermission"
+],
+"Resource": "arn:aws:ec2:${var.region}:${var.aws-account-id}:network-interface/*",
+"Condition": {
+"StringEquals": {
+"ec2:Subnet": "${var.private-subnet-arns[count.index]}",
+"ec2:AuthorizedService": "codebuild.amazonaws.com"
+}
+}
+},
+{
+"Effect": "Allow",
+"Action": [
+"s3:*"
+],
+"Resource": [
+"${aws_s3_bucket.codepipelines.arn}",
+"${aws_s3_bucket.codepipelines.arn}/*"
+]
+}
+]
+}
+POLICY
+}
+resource "aws_iam_role_policy" "frontend-app-codepipeline" {
+name =
+"${lower(var.project-name)}-frontend-app-codepipeline-service-role-policy-
+${terraform.workspace}"
+role = aws_iam_role.frontend-app-codepipeline.name
+policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect":"Allow",
+"Action": [
+"s3:GetObject",
+"s3:GetObjectVersion",
+"s3:GetBucketVersioning",
+"s3:PutObject"
+],
+"Resource": [
+"${aws_s3_bucket.codepipelines.arn}",
+"${aws_s3_bucket.codepipelines.arn}/*"
+]
+},
+{
+"Effect": "Allow",
+"Action": [
+"codecommit:GetBranch",
+"codecommit:GetCommit",
+"codecommit:UploadArchive",
+94
+"codecommit:GetUploadArchiveStatus"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Action": [
+"codebuild:BatchGetBuilds",
+"codebuild:StartBuild"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Action": "sns:Publish",
+"Resource": "*"
+}
+]
+}
+EOF
+}
+resource "aws_iam_role_policy" "frontend-app-cloud-watch-event" {
+name =
+"${lower(var.project-name)}-frontend-app-cloud-watch-event-service-role-policy-
+${terraform.workspace}"
+role = aws_iam_role.frontend-app-cloud-watch-event.name
+policy = <<-EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Action": [
+"codepipeline:StartPipelineExecution"
+],
+"Resource": [
+"${aws_codepipeline.frontend-app.arn}"
+]
+}
+]
+}
+EOF
+}
+resource "aws_iam_role_policy" "backend-app-codepipeline" {
+name = "${lower(var.project-name)}-backend-app-codepipeline-service-role-policy-
+${terraform.workspace}"
+role = aws_iam_role.backend-app-codepipeline.name
+policy = <<EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect":"Allow",
+"Action": [
+"s3:GetObject",
+"s3:GetObjectVersion",
+"s3:GetBucketVersioning",
+"s3:PutObject"
+],
+"Resource": [
+95
+"${aws_s3_bucket.codepipelines.arn}",
+"${aws_s3_bucket.codepipelines.arn}/*"
+]
+},
+{
+"Effect": "Allow",
+"Action": [
+"codecommit:GetBranch",
+"codecommit:GetCommit",
+"codecommit:UploadArchive",
+"codecommit:GetUploadArchiveStatus"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Action": [
+"codebuild:BatchGetBuilds",
+"codebuild:StartBuild"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Action": [
+"codedeploy:*"
+],
+"Resource": "*"
+},
+{
+"Effect": "Allow",
+"Action": "sns:Publish",
+"Resource": "*"
+}
+]
+}
+EOF
+}
+resource "aws_iam_role_policy" "backend-app-cloud-watch-event" {
+name =
+"${lower(var.project-name)}-backend-app-cloud-watch-event-service-role-policy-
+${terraform.workspace}"
+role = aws_iam_role.backend-app-cloud-watch-event.name
+policy = <<-EOF
+{
+"Version": "2012-10-17",
+"Statement": [
+{
+"Effect": "Allow",
+"Action": [
+"codepipeline:StartPipelineExecution"
+],
+"Resource": [
+"${aws_codepipeline.backend-app.arn}"
+]
+}
+]
+}
+EOF
+}
+Isječak koda P10.9. Sadržaj datoteke aws_iam_role_policy.tf cicd modula
+96
+#==================================================================================================
+resource "aws_iam_role_policy_attachment" "backend-app-codepipeline-service-role-attachment" {
+role = aws_iam_role.backend-app-codepipeline.name
+policy_arn = data.aws_iam_policy.amazon-ecs-full-access.arn
+}
+Isječak koda P10.10. Sadržaj datoteke aws_iam_role_policy_attachment.tf cicd modula
+#==================================================================================================
+resource "aws_codepipeline" "frontend-app" {
+name =
+"${lower(var.project-name)}-frontend-app-${terraform.workspace}"
+role_arn = aws_iam_role.frontend-app-codepipeline.arn
+artifact_store {
+location = aws_s3_bucket.codepipelines.bucket
+type = "S3"
+}
+stage {
+name = "Source"
+action {
+name = "Source"
+category = "Source"
+owner = "AWS"
+provider = "CodeCommit"
+version = "1"
+output_artifacts = ["source_output"]
+configuration = {
+RepositoryName = data.aws_codecommit_repository.frontend-app-repo.repository_name
+BranchName = var.git-branch
+PollForSourceChanges = false
+}
+}
+}
+dynamic "stage" {
+for_each = var.manual-approval
+content {
+name = "Approval"
+action {
+name = "Approval"
+category = "Approval"
+owner = "AWS"
+provider = "Manual"
+version = "1"
+configuration = {
+NotificationArn = try("${aws_sns_topic.codepipeline-approval[0].arn}"
+, null)
+}
+}
+}
+}
+stage {
+name = "Build"
+action {
+name = "Build"
+category = "Build"
+owner = "AWS"
+provider = "CodeBuild"
+input_artifacts = ["source_output"]
+output_artifacts = ["build_output"]
+version = "1"
+configuration = {
+ProjectName = aws_codebuild_project.frontend-app-deploy.name
+}
+}
+}
+97
+}
+resource "aws_codepipeline" "backend-app" {
+name =
+"${lower(var.project-name)}-backend-app-${terraform.workspace}"
+role_arn = aws_iam_role.backend-app-codepipeline.arn
+artifact_store {
+location = aws_s3_bucket.codepipelines.bucket
+type = "S3"
+}
+stage {
+name = "Source"
+action {
+name = "Source"
+category = "Source"
+owner = "AWS"
+provider = "CodeCommit"
+version = "1"
+output_artifacts = ["source_output"]
+configuration = {
+RepositoryName = data.aws_codecommit_repository.backend-app-repo.repository_name
+BranchName = var.git-branch
+PollForSourceChanges = false
+}
+}
+}
+dynamic "stage" {
+for_each = var.manual-approval
+content {
+name = "Approval"
+action {
+name = "Approval"
+category = "Approval"
+owner = "AWS"
+provider = "Manual"
+version = "1"
+configuration = {
+NotificationArn = try("${aws_sns_topic.codepipeline-approval[0].arn}"
+, null)
+}
+}
+}
+}
+stage {
+name = "Build"
+action {
+name = "Build"
+category = "Build"
+owner = "AWS"
+provider = "CodeBuild"
+input_artifacts = ["source_output"]
+output_artifacts = ["build_output"]
+version = "1"
+configuration = {
+ProjectName = aws_codebuild_project.backend-app-deploy.name
+}
+}
+}
+stage {
+name = "Deploy"
+action {
+98
+name = "Deploy"
+category = "Deploy"
+owner = "AWS"
+provider = "ECS"
+input_artifacts = ["build_output"]
+version = "1"
+configuration = {
+ClusterName = var.ecs-cluster-backend-app
+ServiceName = var.ecs-service-backend-app
+FileName = "image-definitions.json"
+}
+}
+}
+}
+Isječak koda P10.11. Sadržaj datoteke aws_codepipeline.tf cicd modula
+#==================================================================================================
+resource "aws_codebuild_project" "frontend-app-deploy" {
+name =
+"${lower(var.project-name)}-frontend-app-deploy-${terraform.workspace}"
+build_timeout = 20
+service_role = aws_iam_role.frontend-app-codebuild-deploy.arn
+environment {
+compute_type = "BUILD_GENERAL1_SMALL"
+image = "aws/codebuild/standard:5.0"
+type = "LINUX_CONTAINER"
+image_pull_credentials_type = "CODEBUILD"
+privileged_mode = false
+environment_variable {
+name = "ENV"
+value = terraform.workspace
+}
+environment_variable {
+name = "REGION"
+value = var.region
+}
+environment_variable {
+name = "PROJECT_NAME"
+value = var.project-name
+}
+}
+source {
+type = "CODEPIPELINE"
+buildspec = "cicd/buildspec.yml"
+}
+artifacts {
+type = "CODEPIPELINE"
+}
+}
+resource "aws_codebuild_project" "backend-app-deploy" {
+name =
+"${lower(var.project-name)}-backend-app-deploy-${terraform.workspace}"
+build_timeout = 20
+service_role = aws_iam_role.backend-app-codebuild-deploy.arn
+environment {
+compute_type = "BUILD_GENERAL1_SMALL"
+99
+image = "aws/codebuild/standard:5.0"
+type = "LINUX_CONTAINER"
+image_pull_credentials_type = "CODEBUILD"
+privileged_mode = true
+environment_variable {
+name = "ENV"
+value = terraform.workspace
+}
+environment_variable {
+name = "REGION"
+value = var.region
+}
+environment_variable {
+name = "PROJECT_NAME"
+value = var.project-name
+}
+}
+source {
+type = "CODEPIPELINE"
+buildspec = "cicd/buildspec.yml"
+}
+artifacts {
+type = "CODEPIPELINE"
+}
+vpc_config {
+vpc_id = var.vpc-id
+subnets = var.private-subnet-ids
+security_group_ids = [
+aws_security_group.backend-app-codebuild-deploy.id
+]
+}
+}
+Isječak koda P10.12. Sadržaj datoteke aws_codebuild_project.tf cicd modula
+#==================================================================================================
+resource "aws_cloudwatch_event_target" "frontend-app-codecommit" {
+rule = aws_cloudwatch_event_rule.frontend-app-codecommit.name
+target_id = "${lower(var.project-name)}-frontend-app-codecommit-${terraform.workspace}"
+arn = aws_codepipeline.frontend-app.arn
+role_arn = aws_iam_role.frontend-app-cloud-watch-event.arn
+}
+resource "aws_cloudwatch_event_target" "backend-app-codecommit" {
+rule = aws_cloudwatch_event_rule.backend-app-codecommit.name
+target_id = "${lower(var.project-name)}-backend-app-codecommit-${terraform.workspace}"
+arn = aws_codepipeline.backend-app.arn
+role_arn = aws_iam_role.backend-app-cloud-watch-event.arn
+}
+Isječak koda P10.13. Sadržaj datoteke aws_cloudwatch_event_target.tf cicd modula
+100
+#==================================================================================================
+resource "aws_cloudwatch_event_rule" "frontend-app-codecommit" {
+name =
+"${lower(var.project-name)}-frontend-app-codecommit-event-${terraform.workspace}"
+description =
+"${var.project-name} Frontend App CodeCommit Event for ${terraform.workspace}
+Environment"
+event_pattern = <<PATERN
+{
+"source": [
+"aws.codecommit"
+],
+"detail-type": [
+"CodeCommit Repository State Change"
+],
+"resources": [
+"${data.aws_codecommit_repository.frontend-app-repo.arn}"
+],
+"detail": {
+"event": [
+"referenceCreated",
+"referenceUpdated"
+],
+"referenceType": [
+"branch"
+],
+"referenceName": [
+"${var.git-branch}"
+]
+}
+}
+PATERN
+}
+resource "aws_cloudwatch_event_rule" "backend-app-codecommit" {
+name =
+"${lower(var.project-name)}-backend-app-codecommit-event-${terraform.workspace}"
+description =
+"${var.project-name} Backend App CodeCommit Event for ${terraform.workspace}
+Environment"
+event_pattern = <<PATERN
+{
+"source": [
+"aws.codecommit"
+],
+"detail-type": [
+"CodeCommit Repository State Change"
+],
+"resources": [
+"${data.aws_codecommit_repository.backend-app-repo.arn}"
+],
+"detail": {
+"event": [
+"referenceCreated",
+"referenceUpdated"
+],
+"referenceType": [
+"branch"
+],
+"referenceName": [
+"${var.git-branch}"
+]
+}
+}
+PATERN
+}
+Isječak koda P10.14. Sadržaj datoteke aws_cloudwatch_event_rule.tf cicd modula
+101
+PRILOG 11
+U ovom prilogu su sadržani isječci koda iz code-repos modula. Ovaj modul predstavlja
+paralelni korijenski modul modulu infrastructure.
+#==================================================================================================
+# Locals and Conditional Values
+#==================================================================================================
+locals {
+project-name = "aws-3t-acc"
+}
+#==================================================================================================
+# TF Backend and Required Providers
+#==================================================================================================
+terraform {
+backend "s3" {
+region = "eu-central-1"
+bucket = "<S3_BUCKET_NAME>"
+key = "code-repos.tfstate"
+}
+required_providers {
+aws = {
+source = "hashicorp/aws"
+version = "~> 3.50"
+}
+}
+required_version = "> 0.15"
+}
+#==================================================================================================
+# TF Providers
+#==================================================================================================
+provider "aws" {
+profile = "default"
+region = "eu-central-1"
+}
+#==================================================================================================
+# Modules
+#==================================================================================================
+module "code_repos" {
+source = "./modules/code_repos"
+project-name = local.project-name
+}
+Isječak koda P11.1. Sadržaj datoteke main.tf code-repos modula
+102
+#==================================================================================================
+output "frontend-app-repo-http" {
+value = module.code_repos.codecommit-frontend-app.clone_url_http
+}
+output "frontend-app-repo-ssh" {
+value = module.code_repos.codecommit-frontend-app.clone_url_ssh
+}
+output "backend-app-repo-http" {
+value = module.code_repos.codecommit-backend-app.clone_url_http
+}
+output "backend-app-repo-ssh" {
+value = module.code_repos.codecommit-backend-app.clone_url_ssh
+}
+Isječak koda P11.2. Sadržaj datoteke outputs.tf code-repos modula
+#==================================================================================================
+variable "project-name" {
+type = string
+}
+Isječak koda P11.3. Sadržaj datoteke variables.tf code-repos podmodula modula code-repos
+#==================================================================================================
+output "codecommit-frontend-app" {
+value = aws_codecommit_repository.frontend-app-repo
+}
+output "codecommit-backend-app" {
+value = aws_codecommit_repository.backend-app-repo
+}
+Isječak koda P11.4. Sadržaj datoteke outputs.tf code-repos podmodula modula code-repos
+#==================================================================================================
+resource "aws_codecommit_repository" "frontend-app-repo" {
+repository_name = "${lower(var.project-name)}-frontend-app-repo"
+description = "Frontend App Repository"
+}
+resource "aws_codecommit_repository" "backend-app-repo" {
+repository_name = "${lower(var.project-name)}-backend-app-repo"
+description = "Backend App Repository"
+}
+Isječak koda P11.5. Sadržaj datoteke aws_codecommit_repository.tf code-repos podmodula
+modula code-repos
+103
+Popis slika
+Slika 1.1. Slojevi savremenog softvera u cloud-u, str. 7
+Slika 2.1. Proces kreiranja infrastrukturnog resursa, str. 11
+Slika 2.2. Primjer strukture projekta za infrastrukturalni stek, str. 11
+Slika 2.3. Okruženje procesa podrške procesu isporuke, str. 15
+Slika 2.4. Primjer strukture projekta za stek koji podržava web aplikaciju, str. 18
+Slika 3.1. Primjer web aplikacijskog steka, str. 28
+Slika 3.2. Primjer steka baze podataka, str. 28
+Slika 3.3. Primjer Dependency Injection-a, str. 29
+Slika 4.1 Terraform logo, str. 30
+Slika 4.2. Primjer Terraform konfiguracije, str. 32
+Slika 4.3. Primjer bloka u Terraform konfiguraciji, str. 34
+Slika 5.1. Dijagram infrastrukture, str. 42
+Slika 5.2. Struktura datoteka projekta pokazne infrastrukture, str. 43
+Slika 5.3. Listing datoteka modula vpc, str. 47
+Slika 5.4. terraform init, str. 51
+Slika 5.5. terraform plan u dev Terraform radnom okruženju, str. 52
+104
+Popis tabela
+Tabela 2.1. Paterni za struktuiranje stekova, str. 13
+Tabela 2.2. Antipaterni za struktuiranje stekova, str. 14
+Tabela 2.3. Antipaterni za izgradnju okruženja, str. 16-17
+Tabela 2.4. Paterni konfigurisanja steka, str. 18-19
+Tabela 2.5. Antipaterni konfigurisanja steka, str. 20
+105
+Popis isječaka koda
+Isječak koda 5.1. Sadržaj datoteke index.html, str. 39
+Isječak koda 5.2. Sadržaj datoteke nginx.conf, str. 40
+Isječak koda 5.3. Sadržaj Dockerfile datoteke za bekend, str. 40
+Isječak koda 5.4. Buildspec manifest datoteka za frontend aplikaciju, str. 41
+Isječak koda 5.5. Buildspec manifest datoteka za bekend aplikaciju, str. 41
+Isječak koda 5.6. Deklaracije modula vpc i kms_key, str. 44-45
+Isječak koda 5.7. Deklaracija modula cicd, str. 46
+Isječak koda 5.8. Ulazne varijable modula vpc, str. 48
+Isječak koda 5.9. Izlazi modula vpc, str. 49
+Isječak koda 5.10. Generisanje grupa podmreža iz liste CIDR blokova, str. 49-50
+Isječak koda 5.11. Data sources modula lb, str. 50
+Isječak koda P1.1. main.tf datoteka korijenskog modula, str. 55-58
+Isječak koda P1.2. Sadržaj datoteke outputs.tf korijenskog modula infrastrukture, str. 59
+Isječak koda P2.1. Sadržaj datoteke variables.tf vpc modula, str. 60
+Isječak koda P2.2. Sadržaj datoteke aws_vpc.tf vpc modula, str. 61
+Isječak koda P2.3. Sadržaj datoteke aws_subnet.tf vpc modula, str. 61
+Isječak koda P2.4. Sadržaj datoteke aws_route_table.tf vpc modula, str. 61-62
+Isječak koda P2.5. Sadržaj datoteke aws_route_table_associations.tf vpc modula, str. 62
+Isječak koda P2.6. Sadržaj datoteke aws_nat.tf vpc modula, str. 62
+Isječak koda P2.7. Sadržaj datoteke aws_internet_gateway.tf vpc modula, str. 62
+Isječak koda P3.1. Sadržaj datoteke variables.tf s3 modula, str. 63
+Isječak koda P3.2. Sadržaj datoteke aws_s3_bucket.tf s3 modula, str. 63
+Isječak koda P3.3. Sadržaj datoteke aws_s3_bucket_public_access_block.tf s3 modula, str. 63
+Isječak koda P4.1. Sadržaj datoteke variables.tf lb modula, str. 64
+Isječak koda P4.2. Sadržaj datoteke outputs.tf lb modula, str. 64
+Isječak koda P4.3. Sadržaj datoteke data_sources.tf lb modula, str. 65
+Isječak koda P4.4. Sadržaj datoteke aws_security_group.tf lb modula, str. 65
+Isječak koda P4.5. Sadržaj datoteke aws_s3_bucket.tf lb modula, str. 66
+Isječak koda P4.6. Sadržaj datoteke aws_lb.tf lb modula, str. 67
+Isječak koda P4.7. Sadržaj datoteke aws_target_group.tf lb modula, str. 67
+Isječak koda P4.8. Sadržaj datoteke aws_listener.tf lb modula, str. 67-68
+Isječak koda P4.9. Sadržaj datoteke aws_listener_rules.tf lb modula, str. 68
+Isječak koda P5.1. Sadržaj datoteke variables.tf kms-key modula, str. 69
+Isječak koda P5.2. Sadržaj datoteke outputs.tf kms-key modula, str. 69
+Isječak koda P5.3. Sadržaj datoteke aws_kms_key.tf kms-key modula, str. 69-70
+Isječak koda P5.4. Sadržaj datoteke aws_kms_alias.tf kms-key modula, str. 70
+Isječak koda P6.1. Sadržaj datoteke variables.tf ecs modula, str. 71
+Isječak koda P6.2. Sadržaj datoteke outputs.tf ecs modula, str. 71
+Isječak koda P6.3. Sadržaj datoteke data_sources.tf ecs modula, str. 71
+Isječak koda P6.4. Sadržaj datoteke aws_security_group.tf ecs modula, str. 72
+106
+Isječak koda P6.5. Sadržaj datoteke aws_iam_role.tf ecs modula, str. 72
+Isječak koda P6.6. Sadržaj datoteke aws_iam_role_attachment.tf ecs modula, str. 72
+Isječak koda P6.7. Sadržaj datoteke aws_ecs_task_definition.tf ecs modula, str. 72-73
+Isječak koda P6.8. Sadržaj datoteke aws_ecs_service.tf ecs modula, str. 74
+Isječak koda P6.9. Sadržaj datoteke aws_ecs_cluster.tf ecs modula, str. 74
+Isječak koda P6.10. Sadržaj datoteke aws_cloudwatch_metric_alarm.tf ecs modula, str. 75
+Isječak koda P6.11. Sadržaj datoteke aws_cloudwatch_log_group.tf ecs modula, str. 76
+Isječak koda P6.12. Sadržaj datoteke aws_appautoscaling_target.tf ecs modula, str. 76
+Isječak koda P6.13. Sadržaj datoteke aws_appautoscaling_policy.tf ecs modula, str. 76-77
+Isječak koda P7.1. Sadržaj datoteke variables.tf ecr modula, str. 78
+Isječak koda P7.2. Sadržaj datoteke outputs.tf ecr modula, str. 78
+Isječak koda P7.3. Sadržaj datoteke aws_ecr_repository.tf ecr modula, str. 78
+Isječak koda P7.4. Sadržaj datoteke aws_ecr_lifecycle_policy.tf ecr modula, str. 79
+Isječak koda P8.1. Sadržaj datoteke variables.tf db modula, str. 80
+Isječak koda P8.2. Sadržaj datoteke outputs.tf db modula, str. 81
+Isječak koda P8.3. Sadržaj datoteke data_sources.tf db modula, str. 81
+Isječak koda P8.4. Sadržaj datoteke random_password.tf db modula, str. 81
+Isječak koda P8.5. Sadržaj datoteke aws_security_group.tf db modula, str. 81
+Isječak koda P8.6. Sadržaj datoteke aws_iam_role.tf db modula, str. 81-82
+Isječak koda P8.7. Sadržaj datoteke aws_iam_role_attachment.tf db modula, str. 82
+Isječak koda P8.8. Sadržaj datoteke aws_db_subnet_group.tf db modula, str. 82
+Isječak koda P8.9. Sadržaj datoteke aws_db_parameter_group.tf db modula, str. 82
+Isječak koda P8.10. Sadržaj datoteke aws_db_instance.tf db modula, str. 72-83
+Isječak koda P8.11. Sadržaj datoteke aws_cloudwatch_group.tf db modula, str. 83
+Isječak koda P9.1. Sadržaj datoteke variables.tf cloud_front modula, str. 84
+Isječak koda P9.2. Sadržaj datoteke outputs.tf cloud_front modula, str. 84
+Isječak koda P9.3. Sadržaj datoteke main.tf cloud_front modula, str. 84
+Isječak koda P9.4. Sadržaj datoteke data_sources.tf cloud_front modula, str. 84
+Isječak koda P9.5. Sadržaj datoteke aws_s3_bucket.tf cloud_front modula, str. 85
+Isječak koda P9.6. Sadržaj datoteke aws_s3_bucket_public_access_block.tf cloud_front
+modula, str. 86
+Isječak koda P9.7. Sadržaj datoteke aws_cloudfront_origin_access_identity.tf cloud_front
+modula, str. 86
+Isječak koda P9.8. Sadržaj datoteke aws_cloudfront_distribution.tf cloud_front modula, str.
+86-87
+Isječak koda P10.1. Sadržaj datoteke variables.tf cicd modula, str. 88-89
+Isječak koda P10.2. Sadržaj datoteke data_sources.tf cicd modula, str. 89
+Isječak koda P10.3. Sadržaj datoteke aws_sns_topic.tf cicd modula, str. 89
+Isječak koda P10.4. Sadržaj datoteke aws_sns_topic.tf cicd modula, str. 89
+Isječak koda P10.5. Sadržaj datoteke aws_security_group.tf cicd modula, str. 89
+Isječak koda P10.6. Sadržaj datoteke aws_s3_bucket.tf cicd modula, str. 90
+Isječak koda P10.7. Sadržaj datoteke aws_s3_bucket_public_access_block.tf cicd modula, str.
+90
+107
+Isječak koda P10.8. Sadržaj datoteke aws_iam_role.tf cicd modula, str. 90-92
+Isječak koda P10.9. Sadržaj datoteke aws_iam_role_policy.tf cicd modula, str. 92-96
+Isječak koda P10.10. Sadržaj datoteke aws_iam_role_policy_attachment.tf cicd modula, str.
+97
+Isječak koda P10.11. Sadržaj datoteke aws_codepipeline.tf cicd modula, str. 97-99
+Isječak koda P10.12. Sadržaj datoteke aws_codebuild_project.tf cicd modula, str. 99-100
+Isječak koda P10.13. Sadržaj datoteke aws_cloudwatch_event_target.tf cicd modula, str. 100
+Isječak koda P10.14. Sadržaj datoteke aws_cloudwatch_event_rule.tf cicd modula, str. 101
+Isječak koda P11.1. Sadržaj datoteke main.tf code-repos modula, str. 102
+Isječak koda P11.2. Sadržaj datoteke outputs.tf code-repos modula, str. 103
+Isječak koda P11.3. Sadržaj datoteke variables.tf code-repos podmodula modula code-repos,
+str. 103
+Isječak koda P11.4. Sadržaj datoteke outputs.tf code-repos podmodula modula code-repos,
+str. 103
+Isječak koda P11.5. Sadržaj datoteke aws_codecommit_repository.tf code-repos podmodula
+modula code-repos, str. 103
+108
+109
+110
