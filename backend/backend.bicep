@@ -3,6 +3,13 @@
 // Integrates with ACR, Key Vault, and VNet (if needed)
 // All parameters are designed for modular use in a main.bicep composition
 
+type Identity = {
+  clientId: string
+  principalId: string
+  tenantId: string
+  id: string
+}
+
 @description('Name of the backend App Service')
 param backendAppName string = 'mean-backend-app'
 @description('Resource group location')
@@ -18,8 +25,11 @@ param acrResourceId string
 @description('Key Vault name (for secret references)')
 param keyVaultName string
 
-@description('List of environment variable names to fetch from Key Vault (env name == secret name)')
+@description('List of environment variables to fetch from Key Vault, as array of objects: [{ key: <keyvault secret name>, value: <app env var name> }]')
 param envSecretNames array = []
+
+@description('User-assigned managed identity resource for the backend app')
+param backendIdentity Identity
 
 @description('App subnet id for VNet integration and Private Endpoint')
 param appSubnetId string
@@ -40,10 +50,20 @@ resource backendPlan 'Microsoft.Web/serverfarms@2023-01-01' = {
   }
 }
 
-// User-assigned managed identity for pulling from ACR and accessing Key Vault
-resource backendIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
-  name: '${backendAppName}-identity'
-  location: location
+// Grant Key Vault secrets get/list to the managed identity
+resource kvAccessBackend 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
+  name: '${keyVaultName}/add'
+  properties: {
+    accessPolicies: [
+      {
+        tenantId: subscription().tenantId
+        objectId: backendIdentity.principalId
+        permissions: {
+          secrets: [ 'get', 'list', 'set' ]
+        }
+      }
+    ]
+  }
 }
 
 // Reference to existing ACR resource for correct scope
@@ -56,25 +76,9 @@ resource acrRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   name: guid(acrResourceId, backendIdentity.id, 'acrpull')
   scope: existingAcr
   properties: {
-    principalId: backendIdentity.properties.principalId
+    principalId: backendIdentity.principalId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d') // AcrPull
     principalType: 'ServicePrincipal'
-  }
-}
-
-// Grant Key Vault secrets get/list to the managed identity
-resource kvAccess 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
-  name: keyVaultName
-  properties: {
-    accessPolicies: [
-      {
-        tenantId: subscription().tenantId
-        objectId: backendIdentity.properties.principalId
-        permissions: {
-          secrets: [ 'get', 'list' ]
-        }
-      }
-    ]
   }
 }
 
@@ -90,11 +94,11 @@ var defaultAppSettings = [
   }
 ]
 
-// Environment variable settings only from Key Vault (env name == secret name)
+// Environment variable settings only from Key Vault (custom mapping)
 var envSettings = [
-  for envName in envSecretNames: {
-    name: envName
-    value: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${envName}/)'
+  for mapping in envSecretNames: {
+    name: mapping.value
+    value: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${mapping.key}/)'
   }
 ]
 
@@ -123,7 +127,7 @@ resource backendApp 'Microsoft.Web/sites@2023-01-01' = {
     publicNetworkAccess: 'Disabled'
     virtualNetworkSubnetId: appSubnetId
   }
-  dependsOn: [acrRoleAssignment, kvAccess]
+  dependsOn: [acrRoleAssignment, kvAccessBackend]
 }
 
 // Private Endpoint for backend App Service

@@ -48,6 +48,14 @@ resource appSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-07-01' = {
   parent: vnet
   properties: {
     addressPrefix: appSubnetPrefix
+    delegations: [
+      {
+        name: 'webapp-delegation'
+        properties: {
+          serviceName: 'Microsoft.Web/serverFarms'
+        }
+      }
+    ]
     networkSecurityGroup: {
       id: appNsg.id
     }

@@ -61,7 +61,7 @@ module keyvault './keyvault.bicep' = {
 module db './db.bicep' = {
   name: 'db'
   params: {
-    cosmosAccountName: 'mean-cosmosdb'
+    cosmosAccountName: 'master-thesis-cosmosdb'
     dbName: 'contact_db'
     dbUser: 'dbuser'
     dbPassword: dbPassword
@@ -71,8 +71,17 @@ module db './db.bicep' = {
   }
 }
 
+// Backend identity (user-assigned managed identity for backend app)
+module backendIdentity './backend/backend-identity.bicep' = {
+  name: 'backend-identity'
+  params: {
+    backendAppName: 'mean-backend-app'
+    location: location
+  }
+}
+
 // 5. Backend (App Service za Express, koristi ACR, Key Vault, VNet, Private Endpoint)
-module backend './backend.bicep' = {
+module backend './backend/backend.bicep' = {
   name: 'backend'
   params: {
     backendAppName: 'mean-backend-app'
@@ -83,26 +92,36 @@ module backend './backend.bicep' = {
     acrResourceId: acr.outputs.acrResourceId
     keyVaultName: keyvault.outputs.keyVaultName
     envSecretNames: [
-      'ID_PROJECT'
-      'BASE_HREF'
-      'PORT'
-      'NODE_ENV'
-      'SECRET'
-      'MONGO_DB_USERNAME'
-      'MONGO_DB_PASSWORD'
-      'MONGO_DB_HOST'
-      'MONGO_DB_PORT'
-      'MONGO_DB_DATABASE'
-      'MONGO_DB_PARAMETERS'
-      'MONGO_INITDB_ROOT_USERNAME'
-      'MONGO_INITDB_ROOT_PASSWORD'
+      { key: 'id-project', value: 'ID_PROJECT' }
+      { key: 'base-href', value: 'BASE_HREF' }
+      { key: 'PORT', value: 'PORT' }
+      { key: 'node-env', value: 'NODE_ENV' }
+      { key: 'SECRET', value: 'SECRET' }
+      { key: 'mongo-db-username', value: 'MONGO_DB_USERNAME' }
+      { key: 'mongo-db-password', value: 'MONGO_DB_PASSWORD' }
+      { key: 'mongo-db-host', value: 'MONGO_DB_HOST' }
+      { key: 'mongo-db-port', value: 'MONGO_DB_PORT' }
+      { key: 'mongo-db-database', value: 'MONGO_DB_DATABASE' }
+      { key: 'mongo-db-parameters', value: 'MONGO_DB_PARAMETERS' }
+      { key: 'mongo-initdb-root-username', value: 'MONGO_INITDB_ROOT_USERNAME' }
+      { key: 'mongo-initdb-root-password', value: 'MONGO_INITDB_ROOT_PASSWORD' }
     ]
     appSubnetId: network.outputs.appSubnetId
+    backendIdentity: backendIdentity.outputs.backendIdentity
+  }
+}
+
+// Frontend identity (user-assigned managed identity for frontend app)
+module frontendIdentity './frontend/frontend-identity.bicep' = {
+  name: 'frontend-identity'
+  params: {
+    frontendAppName: 'mean-frontend-app'
+    location: location
   }
 }
 
 // 6. Frontend (App Service za Angular, koristi ACR, Key Vault, javni pristup)
-module frontend './frontend.bicep' = {
+module frontend './frontend/frontend.bicep' = {
   name: 'frontend'
   params: {
     frontendAppName: 'mean-frontend-app'
@@ -113,14 +132,15 @@ module frontend './frontend.bicep' = {
     acrResourceId: acr.outputs.acrResourceId
     keyVaultName: keyvault.outputs.keyVaultName
     envSecretNames: [
-      'API_URL'
-      'ID_PROJECT'
-      'BASE_HREF'
-      'PORT'
-      'NODE_ENV'
-      'SECRET'
+      { key: 'api-url', value: 'API_URL' }
+      { key: 'id-project', value: 'ID_PROJECT' }
+      { key: 'base-href', value: 'BASE_HREF' }
+      { key: 'PORT', value: 'PORT' }
+      { key: 'node-env', value: 'NODE_ENV' }
+      { key: 'SECRET', value: 'SECRET' }
     ]
     apiGatewayUrl: 'https://${appgw.outputs.appGwPublicIp}'
+    frontendIdentity: frontendIdentity.outputs.frontendIdentity
   }
 }
 

@@ -3,6 +3,14 @@
 // Integrates with ACR, Key Vault, and VNet (if needed)
 // All parameters are designed for modular use in a main.bicep composition
 
+type Identity = {
+  clientId: string
+  principalId: string
+  tenantId: string
+  id: string
+}
+
+
 @description('Name of the frontend App Service')
 param frontendAppName string = 'mean-frontend-app'
 @description('Resource group location')
@@ -18,11 +26,15 @@ param acrResourceId string
 @description('Key Vault name (for secret references)')
 param keyVaultName string
 
-@description('List of environment variable names to fetch from Key Vault (env name == secret name)')
+@description('List of environment variables to fetch from Key Vault, as array of objects: [{ key: <keyvault secret name>, value: <app env var name> }]')
 param envSecretNames array = []
 
 @description('API Gateway public URL (npr. https://myappgw.eastus.cloudapp.azure.com)')
 param apiGatewayUrl string
+
+@description('Frontend user-assigned managed identity')
+param frontendIdentity Identity
+
 
 // App Service Plan (Linux, Standard S1)
 resource frontendPlan 'Microsoft.Web/serverfarms@2023-01-01' = {
@@ -40,12 +52,6 @@ resource frontendPlan 'Microsoft.Web/serverfarms@2023-01-01' = {
   }
 }
 
-// User-assigned managed identity for pulling from ACR and accessing Key Vault
-resource frontendIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
-  name: '${frontendAppName}-identity'
-  location: location
-}
-
 // Reference to existing ACR resource for correct scope
 resource existingAcr 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
   name: split(acrResourceId, '/')[8]
@@ -56,31 +62,27 @@ resource acrRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   name: guid(acrResourceId, frontendIdentity.id, 'acrpull')
   scope: existingAcr
   properties: {
-    principalId: frontendIdentity.properties.principalId
+    principalId: frontendIdentity.principalId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d') // AcrPull
     principalType: 'ServicePrincipal'
   }
 }
 
 // Grant Key Vault secrets get/list to the managed identity
-resource kvAccess 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
-  name: keyVaultName
+resource kvAccessFrontend 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
+  name: '${keyVaultName}/add'
   properties: {
     accessPolicies: [
       {
         tenantId: subscription().tenantId
-        objectId: frontendIdentity.properties.principalId
+        objectId: frontendIdentity.principalId
         permissions: {
-          secrets: [ 'get', 'list' ]
+          secrets: [ 'get', 'list', 'set' ]
         }
       }
     ]
   }
 }
-
-
-
-
 
 
 // Default app settings for ACR authentication
@@ -95,14 +97,14 @@ var defaultAppSettings = [
   }
 ]
 
-// Environment variable settings only from Key Vault (env name == secret name)
+// Environment variable settings only from Key Vault (custom mapping)
 var envSettings = [
-  for envName in envSecretNames: envName == 'API_URL' ? {
-    name: envName
+  for mapping in envSecretNames: mapping.value == 'API_URL' ? {
+    name: mapping.value
     value: apiGatewayUrl
   } : {
-    name: envName
-    value: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${envName}/)'
+    name: mapping.value
+    value: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${mapping.key}/)'
   }
 ]
 
@@ -129,7 +131,7 @@ resource frontendApp 'Microsoft.Web/sites@2023-01-01' = {
     }
     httpsOnly: true
   }
-  dependsOn: [acrRoleAssignment, kvAccess]
+  dependsOn: [acrRoleAssignment, kvAccessFrontend]
 }
 
 

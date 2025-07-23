@@ -20,9 +20,7 @@ resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
   properties: {
     adminUserEnabled: false // Enable only if you want to use admin credentials (not recommended for production)
     publicNetworkAccess: 'Enabled' // You can restrict later if needed
-    networkRuleSet: {
-      defaultAction: 'Allow'
-    }
+    networkRuleBypassOptions: 'AzureServices' // Allow Azure services to access the registry
   }
 }
 

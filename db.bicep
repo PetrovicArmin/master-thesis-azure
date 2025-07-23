@@ -2,7 +2,7 @@
 // Cosmos DB (MongoDB API) for MEAN stack, outputs all MongoDB env variables and writes them as secrets to Key Vault
 
 @description('Cosmos DB account name')
-param cosmosAccountName string = 'mean-cosmosdb'
+param cosmosAccountName string = 'master-thesis-cosmosdb'
 @description('Cosmos DB database name')
 param dbName string = 'contact_db'
 @description('MongoDB username')
@@ -18,14 +18,14 @@ param accessObjectId string
 
 // Grant Key Vault secrets set permission to the specified identity
 resource kvAccess 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
-  name: keyVaultName
+  name: '${keyVaultName}/add'
   properties: {
     accessPolicies: [
       {
         tenantId: subscription().tenantId
         objectId: accessObjectId
         permissions: {
-          secrets: [ 'set' ]
+          secrets: [ 'get', 'list', 'set' ]
         }
       }
     ]
@@ -60,7 +60,8 @@ resource cosmosdb 'Microsoft.DocumentDB/databaseAccounts@2023-04-15' = {
 
 // MongoDB database
 resource mongoDb 'Microsoft.DocumentDB/databaseAccounts/mongodbDatabases@2023-04-15' = {
-  name: '${cosmosdb.name}-${dbName}'
+  parent: cosmosdb
+  name: dbName
   properties: {
     resource: {
       id: dbName
@@ -79,49 +80,49 @@ output MONGO_INITDB_ROOT_USERNAME string = dbUser
 
 // Write each variable as a secret to Key Vault (matching the .env)
 resource kvSecretUser 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_DB_USERNAME'
+  name: '${keyVaultName}/mongo-db-username'
   properties: {
     value: dbUser
   }
 }
 resource kvSecretPass 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_DB_PASSWORD'
+  name: '${keyVaultName}/mongo-db-password'
   properties: {
     value: dbPassword
   }
 }
 resource kvSecretUserRoot 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_INITDB_ROOT_USERNAME'
+  name: '${keyVaultName}/mongo-initdb-root-username'
   properties: {
     value: dbUser
   }
 }
 resource kvSecretPassRoot 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_INITDB_ROOT_PASSWORD'
+  name: '${keyVaultName}/mongo-initdb-root-password'
   properties: {
     value: dbPassword
   }
 }
 resource kvSecretHost 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_DB_HOST'
+  name: '${keyVaultName}/mongo-db-host'
   properties: {
     value: cosmosdb.properties.documentEndpoint
   }
 }
 resource kvSecretPort 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_DB_PORT'
+  name: '${keyVaultName}/mongo-db-port'
   properties: {
     value: dbPort
   }
 }
 resource kvSecretDb 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_DB_DATABASE'
+  name: '${keyVaultName}/mongo-db-database'
   properties: {
     value: dbName
   }
 }
 resource kvSecretParams 'Microsoft.KeyVault/vaults/secrets@2024-04-01-preview' = {
-  name: '${keyVaultName}/MONGO_DB_PARAMETERS'
+  name: '${keyVaultName}/mongo-db-parameters'
   properties: {
     value: '?ssl=true&retrywrites=false&maxIdleTimeMS=120000&appName=@${cosmosAccountName}@'
   }

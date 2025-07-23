@@ -18,6 +18,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
     }
     tenantId: subscription().tenantId
     enabledForDeployment: true
+    accessPolicies: [] // Access policies will be defined in other modules
     enabledForTemplateDeployment: true
     enabledForDiskEncryption: false
     enableSoftDelete: true
