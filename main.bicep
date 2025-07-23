@@ -1,0 +1,151 @@
+// main.bicep
+// Glavni Bicep fajl za deployment kompletne MEAN infrastrukture na Azure
+// Učitava sve module: network, keyvault, acr, db, backend, frontend, appgw
+// Jasno povezuje sve zavisnosti i parametre
+
+
+@description('Lokacija (region) za sve resurse')
+param location string = resourceGroup().location
+
+@secure()
+@description('Lozinka za bazu (secure parametar, koristi npr. GitHub Secret ili param datoteku)')
+param dbPassword string
+
+
+
+// 0. Managed Identity za deployment (za pisanje sekreta u Key Vault iz db.bicep)
+module deployerIdentity './deployer-identity.bicep' = {
+  name: 'deployer-identity'
+  params: {
+    location: location
+    identityName: 'mean-deployer-identity'
+  }
+}
+
+// 1. Mreža (VNet, subnetovi, NSG-ovi)
+module network './network.bicep' = {
+  name: 'network'
+  params: {
+    location: location
+    vnetAddressPrefix: '10.10.0.0/16'
+    appSubnetPrefix: '10.10.1.0/24'
+    dbSubnetPrefix: '10.10.2.0/24'
+    publicSubnetPrefix: '10.10.10.0/24'
+    vnetName: 'mean-vnet'
+    appSubnetName: 'app-subnet'
+    dbSubnetName: 'db-subnet'
+    publicSubnetName: 'public-subnet'
+  }
+}
+
+// 2. Azure Container Registry (ACR)
+module acr './acr.bicep' = {
+  name: 'acr'
+  params: {
+    location: location
+    acrName: 'meanacr'
+    sku: 'Standard'
+  }
+}
+
+// 3. Key Vault (prvo bez access policy, policy dodajemo kasnije iz backend/frontend modula)
+module keyvault './keyvault.bicep' = {
+  name: 'keyvault'
+  params: {
+    keyVaultName: 'mean-keyvault'
+    location: location
+  }
+}
+
+// 4. Baza (Cosmos DB/MongoDB, piše sekrete u Key Vault)
+module db './db.bicep' = {
+  name: 'db'
+  params: {
+    cosmosAccountName: 'mean-cosmosdb'
+    dbName: 'contact_db'
+    dbUser: 'dbuser'
+    dbPassword: dbPassword
+    keyVaultName: keyvault.outputs.keyVaultName
+    accessObjectId: deployerIdentity.outputs.principalId
+    location: location
+  }
+}
+
+// 5. Backend (App Service za Express, koristi ACR, Key Vault, VNet, Private Endpoint)
+module backend './backend.bicep' = {
+  name: 'backend'
+  params: {
+    backendAppName: 'mean-backend-app'
+    location: location
+    appServicePlanName: 'mean-backend-plan'
+    acrLoginServer: acr.outputs.acrLoginServer
+    acrImageName: 'backend:latest'
+    acrResourceId: acr.outputs.acrResourceId
+    keyVaultName: keyvault.outputs.keyVaultName
+    envSecretNames: [
+      'ID_PROJECT'
+      'BASE_HREF'
+      'PORT'
+      'NODE_ENV'
+      'SECRET'
+      'MONGO_DB_USERNAME'
+      'MONGO_DB_PASSWORD'
+      'MONGO_DB_HOST'
+      'MONGO_DB_PORT'
+      'MONGO_DB_DATABASE'
+      'MONGO_DB_PARAMETERS'
+      'MONGO_INITDB_ROOT_USERNAME'
+      'MONGO_INITDB_ROOT_PASSWORD'
+    ]
+    appSubnetId: network.outputs.appSubnetId
+  }
+}
+
+// 6. Frontend (App Service za Angular, koristi ACR, Key Vault, javni pristup)
+module frontend './frontend.bicep' = {
+  name: 'frontend'
+  params: {
+    frontendAppName: 'mean-frontend-app'
+    location: location
+    appServicePlanName: 'mean-frontend-plan'
+    acrLoginServer: acr.outputs.acrLoginServer
+    acrImageName: 'frontend:latest'
+    acrResourceId: acr.outputs.acrResourceId
+    keyVaultName: keyvault.outputs.keyVaultName
+    envSecretNames: [
+      'API_URL'
+      'ID_PROJECT'
+      'BASE_HREF'
+      'PORT'
+      'NODE_ENV'
+      'SECRET'
+    ]
+    apiGatewayUrl: 'https://${appgw.outputs.appGwPublicIp}'
+  }
+}
+
+// 7. Application Gateway (WAF, public IP, backend pool sa backend FQDN)
+module appgw './appgw.bicep' = {
+  name: 'appgw'
+  params: {
+    location: location
+    appGwName: 'mean-appgw'
+    publicSubnetId: network.outputs.publicSubnetId
+    backendAddresses: [backend.outputs.backendAppFqdn]
+    publicIpName: 'mean-appgw-pip'
+  }
+}
+
+// Komentari i objašnjenje:
+// - Prvo se kreira mreža, ACR i Key Vault (osnovni resursi)
+// - Baza piše sekrete u Key Vault
+// - Backend i frontend koriste ACR za image, Key Vault za sekrete, i subnetove iz mreže
+// - Backend je privatan, dostupan samo iz VNet-a (preko App Gateway-a)
+// - Application Gateway rutira saobraćaj na backend preko privatnog FQDN-a
+// - Frontend koristi API_URL koji pokazuje na Application Gateway
+// - Svi outputi su povezani preko output parametara modula
+// - dependsOn osigurava pravilan redoslijed (npr. frontend čeka da se appgw kreira)
+
+// DODATNO: Ako želiš da parametri (npr. image tagovi, korisnička imena, lozinke) budu dinamički, možeš ih proslediti kao parametre main.bicep fajlu ili koristiti param datoteke.
+
+// Ovaj main.bicep je osnova za deployment cijele infrastrukture i spreman je za kasniju CI/CD automatizaciju.

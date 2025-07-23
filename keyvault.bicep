@@ -8,9 +8,6 @@ param keyVaultName string = 'mean-keyvault'
 @description('Location for the Key Vault')
 param location string = resourceGroup().location
 
-@description('Object ID of the managed identity or app that will access secrets (e.g. from App Service, Container App, or AKS)')
-param accessObjectId string
-
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: keyVaultName
   location: location
@@ -20,15 +17,6 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: [
-      {
-        tenantId: subscription().tenantId
-        objectId: accessObjectId
-        permissions: {
-          secrets: [ 'get', 'list' ]
-        }
-      }
-    ]
     enabledForDeployment: true
     enabledForTemplateDeployment: true
     enabledForDiskEncryption: false
