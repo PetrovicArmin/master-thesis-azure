@@ -84,12 +84,14 @@ module backendIdentity './backend/backend-identity.bicep' = {
 }
 
 // 5. Backend (App Service za Express, koristi ACR, Key Vault, VNet, Private Endpoint)
+var sharedAppServicePlanName = 'mean-app-plan'
+
 module backend './backend/backend.bicep' = {
   name: 'backend'
   params: {
     backendAppName: 'mean-backend-app'
     location: location
-    appServicePlanName: 'mean-backend-plan'
+    appServicePlanName: sharedAppServicePlanName
     acrLoginServer: acr.outputs.acrLoginServer
     acrImageName: 'backend:latest'
     acrResourceId: acr.outputs.acrResourceId
@@ -130,7 +132,7 @@ module frontend './frontend/frontend.bicep' = {
   params: {
     frontendAppName: 'mean-frontend-app'
     location: location
-    appServicePlanName: 'mean-frontend-plan'
+    appServicePlanName: backend.outputs.backendPlanName
     acrLoginServer: acr.outputs.acrLoginServer
     acrImageName: 'frontend:latest'
     acrResourceId: acr.outputs.acrResourceId

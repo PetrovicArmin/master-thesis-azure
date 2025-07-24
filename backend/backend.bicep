@@ -159,5 +159,5 @@ resource backendPrivateEndpoint 'Microsoft.Network/privateEndpoints@2023-05-01' 
 output backendAppName string = backendApp.name
 output backendAppUrl string = 'https://${backendApp.properties.defaultHostName}'
 output backendIdentityId string = backendIdentity.id
-// Privatni FQDN za Application Gateway backend pool (koristi Private Endpoint DNS)
 output backendAppFqdn string = '${backendAppName}.privatelink.azurewebsites.net'
+output backendPlanName string = backendPlan.name
