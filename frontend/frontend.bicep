@@ -16,7 +16,7 @@ param frontendAppName string = 'mean-frontend-app'
 @description('Resource group location')
 param location string = resourceGroup().location
 @description('App Service Plan name (output from backend.bicep)')
-param appServicePlanName string
+param appServicePlanName string = 'frontend-plan'
 @description('ACR login server (output from acr.bicep)')
 param acrLoginServer string
 @description('ACR image name (e.g. frontend:latest)')
@@ -36,9 +36,19 @@ param apiGatewayUrl string
 param frontendIdentity Identity
 
 
-// Referenca na postojeći App Service Plan (kreiran u backend.bicep)
-resource frontendPlan 'Microsoft.Web/serverfarms@2023-01-01' existing = {
+resource frontendPlan 'Microsoft.Web/serverfarms@2023-01-01' = {
   name: appServicePlanName
+  location: location
+  sku: {
+    name: 'S1'
+    tier: 'Standard'
+    size: 'S1'
+    capacity: 1
+  }
+  kind: 'linux'
+  properties: {
+    reserved: true
+  }
 }
 
 // Reference to existing ACR resource for correct scope
