@@ -17,6 +17,9 @@ param dbSubnetPrefix string = '10.10.2.0/24'
 @description('CIDR za subnet u kojem će biti load balancer/NAT gateway (javni subnet)')
 param publicSubnetPrefix string = '10.10.10.0/24'
 
+@description('CIDR za subnet za Private Endpoint')
+param privateEndpointSubnetPrefix string = '10.10.3.0/24'
+
 @description('Naziv virtualne mreže')
 param vnetName string = 'mean-vnet'
 
@@ -24,6 +27,7 @@ param vnetName string = 'mean-vnet'
 param appSubnetName string = 'app-subnet'
 param dbSubnetName string = 'db-subnet'
 param publicSubnetName string = 'public-subnet'
+param privateEndpointSubnetName string = 'private-endpoint-subnet'
 
 // Prvo kreiramo VNet bez subnetova (najmodularniji pristup)
 resource vnet 'Microsoft.Network/virtualNetworks@2024-07-01' = {
@@ -80,6 +84,28 @@ resource publicSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-07-01' = {
     addressPrefix: publicSubnetPrefix
     networkSecurityGroup: {
       id: publicNsg.id
+    }
+  }
+}
+
+resource privateEndpointNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01' = {
+  name: 'private-endpoint-nsg'
+  location: location
+  properties: {
+    securityRules: [
+      // Po potrebi dodaj pravila, ali za App Service Private Endpoint nije potrebno ništa posebno
+    ]
+  }
+}
+
+resource privateEndpointSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-07-01' = {
+  name: privateEndpointSubnetName
+  parent: vnet
+  properties: {
+    addressPrefix: privateEndpointSubnetPrefix
+    privateEndpointNetworkPolicies: 'Disabled' // Omogućava Private Endpoint u ovom subnetu
+    networkSecurityGroup: {
+      id: privateEndpointNsg.id
     }
   }
 }
@@ -176,39 +202,13 @@ resource publicNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01' = {
   properties: {
     securityRules: [
       {
-        name: 'Allow-HTTP-From-Internet'
+        name: 'Allow-All-Inbound-From-Internet'
         properties: {
           priority: 100
           direction: 'Inbound'
           access: 'Allow'
-          protocol: 'Tcp'
-          sourceAddressPrefix: 'Internet'
-          sourcePortRange: '*'
-          destinationAddressPrefix: publicSubnetPrefix
-          destinationPortRange: '80'
-        }
-      }
-      {
-        name: 'Allow-HTTPS-From-Internet'
-        properties: {
-          priority: 110
-          direction: 'Inbound'
-          access: 'Allow'
-          protocol: 'Tcp'
-          sourceAddressPrefix: 'Internet'
-          sourcePortRange: '*'
-          destinationAddressPrefix: publicSubnetPrefix
-          destinationPortRange: '443'
-        }
-      }
-      {
-        name: 'Deny-All-Inbound'
-        properties: {
-          priority: 200
-          direction: 'Inbound'
-          access: 'Deny'
           protocol: '*'
-          sourceAddressPrefix: '*'
+          sourceAddressPrefix: 'Internet'
           sourcePortRange: '*'
           destinationAddressPrefix: '*'
           destinationPortRange: '*'
@@ -224,3 +224,4 @@ output vnetId string = vnet.id
 output appSubnetId string = appSubnet.id
 output dbSubnetId string = dbSubnet.id
 output publicSubnetId string = publicSubnet.id
+output privateEndpointSubnetId string = privateEndpointSubnet.id

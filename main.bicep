@@ -4,6 +4,7 @@
 // Jasno povezuje sve zavisnosti i parametre
 
 
+
 @description('Lokacija (region) za sve resurse')
 param location string = resourceGroup().location
 
@@ -35,6 +36,8 @@ module network './network.bicep' = {
     appSubnetName: 'app-subnet'
     dbSubnetName: 'db-subnet'
     publicSubnetName: 'public-subnet'
+    privateEndpointSubnetPrefix: '10.10.3.0/24'
+    privateEndpointSubnetName: 'private-endpoint-subnet'
   }
 }
 
@@ -108,6 +111,7 @@ module backend './backend/backend.bicep' = {
     ]
     appSubnetId: network.outputs.appSubnetId
     backendIdentity: backendIdentity.outputs.backendIdentity
+    privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
   }
 }
 
@@ -145,6 +149,9 @@ module frontend './frontend/frontend.bicep' = {
 }
 
 // 7. Application Gateway (WAF, public IP, backend pool sa backend FQDN)
+@description('SKU za Application Gateway (npr. WAF_v2, Standard_v2)')
+param appGwSkuName string = 'Standard_v2'
+
 module appgw './appgw.bicep' = {
   name: 'appgw'
   params: {
@@ -153,6 +160,7 @@ module appgw './appgw.bicep' = {
     publicSubnetId: network.outputs.publicSubnetId
     backendAddresses: [backend.outputs.backendAppFqdn]
     publicIpName: 'mean-appgw-pip'
+    skuName: appGwSkuName
   }
 }
 

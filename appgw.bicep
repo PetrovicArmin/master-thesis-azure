@@ -10,8 +10,12 @@ param appGwName string = 'mean-appgw'
 param publicSubnetId string
 @description('Backend private IP adrese ili FQDN-ovi (npr. privatni endpoint backend App Service-a)')
 param backendAddresses array
+
 @description('Frontend public IP name')
 param publicIpName string = 'mean-appgw-pip'
+
+@description('SKU za Application Gateway (npr. WAF_v2, Standard_v2)')
+param skuName string = 'Standard_v2'
 
 // Public IP za Application Gateway
 resource publicIp 'Microsoft.Network/publicIPAddresses@2024-07-01' = {
@@ -22,6 +26,8 @@ resource publicIp 'Microsoft.Network/publicIPAddresses@2024-07-01' = {
   }
   properties: {
     publicIPAllocationMethod: 'Static'
+    publicIPAddressVersion: 'IPv4'
+    idleTimeoutInMinutes: 4
     dnsSettings: {
       domainNameLabel: uniqueString(appGwName, location)
     }
@@ -47,6 +53,7 @@ resource appGw 'Microsoft.Network/applicationGateways@2024-07-01' = {
       {
         name: 'appGwFrontendIp'
         properties: {
+          privateIPAllocationMethod: 'Dynamic'
           publicIPAddress: {
             id: publicIp.id
           }
@@ -107,6 +114,7 @@ resource appGw 'Microsoft.Network/applicationGateways@2024-07-01' = {
       {
         name: 'defaultRule'
         properties: {
+          priority: 100
           ruleType: 'Basic'
           httpListener: {
             id: resourceId('Microsoft.Network/applicationGateways/httpListeners', appGwName, 'httpListener')
@@ -120,12 +128,19 @@ resource appGw 'Microsoft.Network/applicationGateways@2024-07-01' = {
         }
       }
     ]
+    sku: {
+      name: skuName
+      tier: skuName
+    }
+    autoscaleConfiguration: {
+      minCapacity: 1
+      maxCapacity: 2
+    }
     probes: [
       {
         name: 'httpProbe'
         properties: {
           protocol: 'Http'
-          host: backendAddresses[0]
           path: '/health' // ili '/' ako nema health endpoint
           interval: 30
           timeout: 30

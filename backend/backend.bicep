@@ -31,8 +31,12 @@ param envSecretNames array = []
 @description('User-assigned managed identity resource for the backend app')
 param backendIdentity Identity
 
-@description('App subnet id for VNet integration and Private Endpoint')
+
+@description('App subnet id for VNet integration')
 param appSubnetId string
+
+@description('Subnet ID for Private Endpoint')
+param privateEndpointSubnetId string
 
 // App Service Plan (Linux, Standard S1)
 resource backendPlan 'Microsoft.Web/serverfarms@2023-01-01' = {
@@ -136,7 +140,7 @@ resource backendPrivateEndpoint 'Microsoft.Network/privateEndpoints@2023-05-01' 
   location: location
   properties: {
     subnet: {
-      id: appSubnetId
+      id: privateEndpointSubnetId
     }
     privateLinkServiceConnections: [
       {
@@ -155,5 +159,5 @@ resource backendPrivateEndpoint 'Microsoft.Network/privateEndpoints@2023-05-01' 
 output backendAppName string = backendApp.name
 output backendAppUrl string = 'https://${backendApp.properties.defaultHostName}'
 output backendIdentityId string = backendIdentity.id
-// FQDN bez https:// prefiksa, za Application Gateway backend pool
-output backendAppFqdn string = backendApp.properties.defaultHostName
+// Privatni FQDN za Application Gateway backend pool (koristi Private Endpoint DNS)
+output backendAppFqdn string = '${backendAppName}.privatelink.azurewebsites.net'
