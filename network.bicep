@@ -142,19 +142,61 @@ resource appNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01' = {
           destinationPortRange: '443'
         }
       }
+      // Outbound pravila za cloud-native workload
       {
-        name: 'Deny-All-Inbound'
+        name: 'Allow-Outbound-Internet-443'
         properties: {
           priority: 200
-          direction: 'Inbound'
-          access: 'Deny'
-          protocol: '*'
-          sourceAddressPrefix: '*'
+          direction: 'Outbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: appSubnetPrefix
           sourcePortRange: '*'
-          destinationAddressPrefix: '*'
+          destinationAddressPrefix: 'Internet'
+          destinationPortRange: '443'
+        }
+      }
+      {
+        name: 'Allow-Outbound-Internet-80'
+        properties: {
+          priority: 210
+          direction: 'Outbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: appSubnetPrefix
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'Internet'
+          destinationPortRange: '80'
+        }
+      }
+      // Azure Network Watcher (za NSG flow logs, monitoring, troubleshooting)
+      {
+        name: 'Allow-Outbound-NetworkWatcher'
+        properties: {
+          priority: 220
+          direction: 'Outbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefix: appSubnetPrefix
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'AzureCloud'
           destinationPortRange: '*'
         }
       }
+      // (Opcionalno) Ako koristiš privatni ACR, možeš dodati pravilo ka njegovoj IP adresi ili FQDN-u
+      // {
+      //   name: 'Allow-Outbound-ACR-Private'
+      //   properties: {
+      //     priority: 230
+      //     direction: 'Outbound'
+      //     access: 'Allow'
+      //     protocol: 'Tcp'
+      //     sourceAddressPrefix: appSubnetPrefix
+      //     sourcePortRange: '*'
+      //     destinationAddressPrefix: '<ACR_IP_or_FQDN>'
+      //     destinationPortRange: '443'
+      //   }
+      // }
     ]
   }
 }
@@ -175,19 +217,6 @@ resource dbNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01' = {
           sourceAddressPrefix: appSubnetPrefix
           sourcePortRange: '*'
           destinationAddressPrefix: dbSubnetPrefix
-          destinationPortRange: '*'
-        }
-      }
-      {
-        name: 'Deny-All-Inbound'
-        properties: {
-          priority: 200
-          direction: 'Inbound'
-          access: 'Deny'
-          protocol: '*'
-          sourceAddressPrefix: '*'
-          sourcePortRange: '*'
-          destinationAddressPrefix: '*'
           destinationPortRange: '*'
         }
       }
