@@ -79,6 +79,13 @@ resource kvAccessFrontend 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' 
           secrets: [ 'get', 'list', 'set' ]
         }
       }
+      {
+        tenantId: subscription().tenantId
+        objectId: frontendApp.identity.principalId
+        permissions: {
+          secrets: [ 'get', 'list', 'set' ]
+        }
+      }
     ]
   }
 }
@@ -93,6 +100,10 @@ var defaultAppSettings = [
   {
     name: 'DOCKER_REGISTRY_SERVER_IDENTITY_RESOURCE_ID'
     value: frontendIdentity.id
+  }
+  {
+    name: 'AzureServicesAuthConnectionString'
+    value: 'RunAs=App;AppId=${frontendIdentity.clientId}'
   }
 ]
 
@@ -116,7 +127,7 @@ resource frontendApp 'Microsoft.Web/sites@2023-01-01' = {
   name: frontendAppName
   location: location
   identity: {
-    type: 'UserAssigned'
+    type: 'SystemAssigned, UserAssigned'
     userAssignedIdentities: {
       '${frontendIdentity.id}': {}
     }
@@ -130,7 +141,7 @@ resource frontendApp 'Microsoft.Web/sites@2023-01-01' = {
     }
     httpsOnly: true
   }
-  dependsOn: [acrRoleAssignment, kvAccessFrontend]
+  dependsOn: [acrRoleAssignment]
 }
 
 

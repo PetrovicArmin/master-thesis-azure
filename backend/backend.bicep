@@ -66,6 +66,13 @@ resource kvAccessBackend 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' =
           secrets: [ 'get', 'list', 'set' ]
         }
       }
+      {
+        tenantId: subscription().tenantId
+        objectId: backendApp.identity.principalId
+        permissions: {
+          secrets: [ 'get', 'list', 'set' ]
+        }
+      }
     ]
   }
 }
@@ -115,7 +122,7 @@ resource backendApp 'Microsoft.Web/sites@2023-01-01' = {
   name: backendAppName
   location: location
   identity: {
-    type: 'UserAssigned'
+    type: 'SystemAssigned, UserAssigned'
     userAssignedIdentities: {
       '${backendIdentity.id}': {}
     }
@@ -131,7 +138,7 @@ resource backendApp 'Microsoft.Web/sites@2023-01-01' = {
     publicNetworkAccess: 'Disabled'
     virtualNetworkSubnetId: appSubnetId
   }
-  dependsOn: [acrRoleAssignment, kvAccessBackend]
+  dependsOn: [acrRoleAssignment]
 }
 
 // Private Endpoint for backend App Service
