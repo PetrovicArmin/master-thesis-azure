@@ -67,6 +67,17 @@ resource acrRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
+// Grant ACR pull permission to the SystemAssigned identity of the App Service
+resource acrRoleAssignmentSystem 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(acrResourceId, frontendApp.id, 'acrpull-system')
+  scope: existingAcr
+  properties: {
+    principalId: frontendApp.identity.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d') // AcrPull
+    principalType: 'ServicePrincipal'
+  }
+}
+
 // Grant Key Vault secrets get/list to the managed identity
 resource kvAccessFrontend 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
   name: '${keyVaultName}/add'
@@ -104,6 +115,10 @@ var defaultAppSettings = [
   {
     name: 'AzureServicesAuthConnectionString'
     value: 'RunAs=App;AppId=${frontendIdentity.clientId}'
+  }
+  {
+    name: 'WEBSITES_PORT'
+    value: '8080'
   }
 ]
 

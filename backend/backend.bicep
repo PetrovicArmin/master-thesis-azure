@@ -93,6 +93,17 @@ resource acrRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
+// Grant ACR pull permission to the SystemAssigned identity of the App Service
+resource acrRoleAssignmentSystem 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(acrResourceId, backendApp.id, 'acrpull-system')
+  scope: existingAcr
+  properties: {
+    principalId: backendApp.identity.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d') // AcrPull
+    principalType: 'ServicePrincipal'
+  }
+}
+
 // Default app settings for ACR authentication
 var defaultAppSettings = [
   {
@@ -102,6 +113,10 @@ var defaultAppSettings = [
   {
     name: 'DOCKER_REGISTRY_SERVER_IDENTITY_RESOURCE_ID'
     value: backendIdentity.id
+  }
+  {
+    name: 'WEBSITES_PORT'
+    value: '8080'
   }
 ]
 
