@@ -1,5 +1,43 @@
 # GitHub Secrets Configuration za MEAN Stack Azure Deployment
 
+## Service Principal Setup za Monitoring
+
+**VAŽNO**: Za deployment monitoring infrastrukture, Service Principal mora imati dodatne permisije!
+
+### 🔧 Enhanced Service Principal Creation
+
+```bash
+# 1. Kreiranje Service Principal sa osnovnim permissions
+SERVICE_PRINCIPAL=$(az ad sp create-for-rbac \
+  --name "github-actions-mean-stack" \
+  --role "Contributor" \
+  --scopes "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP" \
+  --sdk-auth)
+
+# 2. Dobijanje Service Principal ID
+SP_ID=$(echo $SERVICE_PRINCIPAL | jq -r '.clientId')
+
+# 3. Dodavanje MONITORING-SPECIFIC ROLES (potrebno za monitoring.bicep!)
+az role assignment create \
+  --assignee $SP_ID \
+  --role "Monitoring Contributor" \
+  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP"
+
+az role assignment create \
+  --assignee $SP_ID \
+  --role "Log Analytics Contributor" \
+  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP"
+
+az role assignment create \
+  --assignee $SP_ID \
+  --role "Application Insights Component Contributor" \
+  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP"
+
+# 4. Output za GitHub Secrets
+echo "Copy this to AZURE_CREDENTIALS GitHub Secret:"
+echo $SERVICE_PRINCIPAL
+```
+
 ## Potrebni GitHub Secrets
 
 Dodajte sledeće secrets u Settings > Secrets and variables > Actions:

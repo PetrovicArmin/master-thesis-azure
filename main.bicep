@@ -166,6 +166,81 @@ module appgw './appgw.bicep' = {
   }
 }
 
+// 8. Shared Monitoring - Log Analytics, Application Insights, Action Groups
+@description('Email adrese za alert notifikacije')
+param alertEmailAddresses array = []
+
+module sharedMonitoring './shared-monitoring.bicep' = {
+  name: 'shared-monitoring'
+  params: {
+    location: location
+    applicationName: 'mean-app'
+    environment: 'dev'
+    logRetentionDays: 30
+    alertEmailAddresses: alertEmailAddresses
+  }
+}
+
+// 9. Backend App-Specific Monitoring - Alerts i Workbooks za backend
+module backendMonitoring './app-monitoring.bicep' = {
+  name: 'backend-monitoring'
+  params: {
+    location: location
+    appName: 'mean-backend'
+    appType: 'backend'
+    environment: 'dev'
+    appServiceName: backend.outputs.backendAppName
+    applicationInsightsId: sharedMonitoring.outputs.applicationInsightsId
+    actionGroupId: sharedMonitoring.outputs.actionGroupId
+    alertThresholds: {
+      cpuPercentage: 80        // Backend može da handle više load-a
+      memoryPercentage: 85
+      responseTimeSeconds: 3   // Backend treba da bude brži
+      http5xxCount: 3          // Strožiji threshold za API errors
+    }
+  }
+}
+
+// 10. Frontend App-Specific Monitoring - Alerts i Workbooks za frontend  
+module frontendMonitoring './app-monitoring.bicep' = {
+  name: 'frontend-monitoring'
+  params: {
+    location: location
+    appName: 'mean-frontend'
+    appType: 'frontend'
+    environment: 'dev'
+    appServiceName: frontend.outputs.frontendAppName
+    applicationInsightsId: sharedMonitoring.outputs.applicationInsightsId
+    actionGroupId: sharedMonitoring.outputs.actionGroupId
+    alertThresholds: {
+      cpuPercentage: 70        // Frontend je manje CPU intensive
+      memoryPercentage: 80
+      responseTimeSeconds: 5   // Static content može biti sporiji
+      http5xxCount: 5          // Tolerantan na CDN errors
+    }
+  }
+}
+
+// 11. Diagnostic Settings za Backend App Service
+module backendDiagnostics './diagnostic-settings.bicep' = {
+  name: 'backend-diagnostics'
+  params: {
+    logAnalyticsWorkspaceId: sharedMonitoring.outputs.logAnalyticsWorkspaceId
+    appServiceName: backend.outputs.backendAppName
+    logRetentionDays: 30
+  }
+}
+
+// 12. Diagnostic Settings za Frontend App Service
+module frontendDiagnostics './diagnostic-settings.bicep' = {
+  name: 'frontend-diagnostics'
+  params: {
+    logAnalyticsWorkspaceId: sharedMonitoring.outputs.logAnalyticsWorkspaceId
+    appServiceName: frontend.outputs.frontendAppName
+    logRetentionDays: 30
+  }
+}
+
 // Komentari i objašnjenje:
 // - Prvo se kreira mreža, ACR i Key Vault (osnovni resursi)
 // - Baza piše sekrete u Key Vault
@@ -173,9 +248,19 @@ module appgw './appgw.bicep' = {
 // - Backend je privatan, dostupan samo iz VNet-a (preko App Gateway-a)
 // - Application Gateway rutira saobraćaj na backend preko privatnog FQDN-a
 // - Frontend koristi API_URL koji pokazuje na Application Gateway
+// - Monitoring omogućava praćenje performansi, grešaka, i health check-ova
+// - Diagnostic settings šalju logove u Log Analytics za analizu
 // - Svi outputi su povezani preko output parametara modula
 // - dependsOn osigurava pravilan redoslijed (npr. frontend čeka da se appgw kreira)
 
 // DODATNO: Ako želiš da parametri (npr. image tagovi, korisnička imena, lozinke) budu dinamički, možeš ih proslediti kao parametre main.bicep fajlu ili koristiti param datoteke.
 
 // Ovaj main.bicep je osnova za deployment cijele infrastrukture i spreman je za kasniju CI/CD automatizaciju.
+
+// Outputs za monitoring komponente
+output logAnalyticsWorkspaceId string = sharedMonitoring.outputs.logAnalyticsWorkspaceId
+output applicationInsightsConnectionString string = sharedMonitoring.outputs.applicationInsightsConnectionString
+output applicationInsightsInstrumentationKey string = sharedMonitoring.outputs.applicationInsightsInstrumentationKey
+output globalMonitoringDashboardId string = sharedMonitoring.outputs.globalWorkbookId
+output backendMonitoringDashboardId string = backendMonitoring.outputs.appWorkbookId
+output frontendMonitoringDashboardId string = frontendMonitoring.outputs.appWorkbookId
