@@ -1,0 +1,217 @@
+name: Smart Full Stack CI/CD Pipeline
+
+on:
+  push:
+    branches: 
+      - main
+      - develop
+
+env:
+  REGISTRY: ${{ secrets.ACR_LOGIN_SERVER }}
+  AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+  
+jobs:
+  # Job 1: Always deploy infrastructure first
+  deploy-infrastructure:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Log in to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+        
+    - name: Deploy Bicep infrastructure
+      run: |
+        az deployment group create \
+          --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
+          --template-file main.bicep \
+          --parameters dbPassword="${{ secrets.DB_PASSWORD }}" \
+          --parameters location="${{ secrets.AZURE_LOCATION || 'West Europe' }}" \
+          --verbose
+
+  # Job 2: Check what changed
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend-changed: ${{ steps.changes.outputs.backend }}
+      frontend-changed: ${{ steps.changes.outputs.frontend }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Detect changes
+      id: changes
+      uses: dorny/paths-filter@v2
+      with:
+        filters: |
+          backend:
+            - 'mean-docker/api/**'
+          frontend:
+            - 'mean-docker/frontend/**'
+
+  # Job 3: Build Backend (conditionally)
+  build-backend:
+    runs-on: ubuntu-latest
+    needs: [deploy-infrastructure, detect-changes]
+    if: needs.detect-changes.outputs.backend-changed == 'true'
+    outputs:
+      backend-image: ${{ steps.backend-meta.outputs.tags }}
+      backend-built: 'true'
+      
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
+    - name: Log in to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+        
+    - name: Log in to Azure Container Registry
+      run: az acr login --name ${{ secrets.ACR_NAME }}
+        
+    - name: Extract backend metadata
+      id: backend-meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/backend
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix={{branch}}-
+          type=raw,value=latest,enable={{is_default_branch}}
+          
+    - name: Build and push backend image
+      uses: docker/build-push-action@v5
+      with:
+        context: ./mean-docker/api
+        file: ./mean-docker/api/Dockerfile
+        platforms: linux/amd64
+        push: true
+        tags: ${{ steps.backend-meta.outputs.tags }}
+        cache-from: type=gha,scope=backend
+        cache-to: type=gha,mode=max,scope=backend
+
+  # Job 4: Build Frontend (conditionally)
+  build-frontend:
+    runs-on: ubuntu-latest
+    needs: [deploy-infrastructure, detect-changes]
+    if: needs.detect-changes.outputs.frontend-changed == 'true'
+    outputs:
+      frontend-image: ${{ steps.frontend-meta.outputs.tags }}
+      frontend-built: 'true'
+      
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
+    - name: Log in to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+        
+    - name: Log in to Azure Container Registry
+      run: az acr login --name ${{ secrets.ACR_NAME }}
+        
+    - name: Extract frontend metadata
+      id: frontend-meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/frontend
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix={{branch}}-
+          type=raw,value=latest,enable={{is_default_branch}}
+          
+    - name: Build and push frontend image
+      uses: docker/build-push-action@v5
+      with:
+        context: ./mean-docker/frontend
+        file: ./mean-docker/frontend/Dockerfile
+        platforms: linux/amd64
+        push: true
+        tags: ${{ steps.frontend-meta.outputs.tags }}
+        cache-from: type=gha,scope=frontend
+        cache-to: type=gha,mode=max,scope=frontend
+        build-args: |
+          API_URL=${{ secrets.API_URL || '/api' }}
+
+  # Job 5: Update App Services (only if images were built and it's main branch)
+  update-app-services:
+    runs-on: ubuntu-latest
+    needs: [deploy-infrastructure, detect-changes, build-backend, build-frontend]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && (needs.build-backend.result == 'success' || needs.build-frontend.result == 'success')
+    
+    steps:
+    - name: Log in to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+          
+    - name: Update backend App Service
+      if: needs.build-backend.result == 'success' && needs.build-backend.outputs.backend-built == 'true'
+      run: |
+        echo "Updating backend with image: ${{ needs.build-backend.outputs.backend-image }}"
+        az webapp config container set \
+          --name mean-backend-app \
+          --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
+          --docker-custom-image-name "${{ needs.build-backend.outputs.backend-image }}"
+          
+    - name: Update frontend App Service
+      if: needs.build-frontend.result == 'success' && needs.build-frontend.outputs.frontend-built == 'true'
+      run: |
+        echo "Updating frontend with image: ${{ needs.build-frontend.outputs.frontend-image }}"
+        az webapp config container set \
+          --name mean-frontend-app \
+          --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
+          --docker-custom-image-name "${{ needs.build-frontend.outputs.frontend-image }}"
+
+  # Job 6: Summary Report
+  summary:
+    runs-on: ubuntu-latest
+    needs: [deploy-infrastructure, detect-changes, build-backend, build-frontend, update-app-services]
+    if: always()
+    
+    steps:
+    - name: Deployment Summary
+      run: |
+        echo "## 🚀 Smart Deployment Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Infrastructure:" >> $GITHUB_STEP_SUMMARY
+        echo "- **Status**: ${{ needs.deploy-infrastructure.result }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Change Detection:" >> $GITHUB_STEP_SUMMARY
+        echo "- **Backend Changed**: ${{ needs.detect-changes.outputs.backend-changed }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Frontend Changed**: ${{ needs.detect-changes.outputs.frontend-changed }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Build Results:" >> $GITHUB_STEP_SUMMARY
+        if [[ "${{ needs.build-backend.result }}" == "success" ]]; then
+          echo "- **Backend**: ✅ Built and pushed: ${{ needs.build-backend.outputs.backend-image }}" >> $GITHUB_STEP_SUMMARY
+        elif [[ "${{ needs.detect-changes.outputs.backend-changed }}" == "true" ]]; then
+          echo "- **Backend**: ❌ Build failed" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "- **Backend**: ⏭️ Skipped (no changes)" >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        if [[ "${{ needs.build-frontend.result }}" == "success" ]]; then
+          echo "- **Frontend**: ✅ Built and pushed: ${{ needs.build-frontend.outputs.frontend-image }}" >> $GITHUB_STEP_SUMMARY
+        elif [[ "${{ needs.detect-changes.outputs.frontend-changed }}" == "true" ]]; then
+          echo "- **Frontend**: ❌ Build failed" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "- **Frontend**: ⏭️ Skipped (no changes)" >> $GITHUB_STEP_SUMMARY
+        fi
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### App Services Update:" >> $GITHUB_STEP_SUMMARY
+        echo "- **Status**: ${{ needs.update-app-services.result || 'Skipped (no successful builds or not main branch)' }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Resource Group**: ${{ env.AZURE_RESOURCE_GROUP }}" >> $GITHUB_STEP_SUMMARY

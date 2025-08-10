@@ -1,0 +1,19 @@
+1. Kief Morris: "Infrastructure as Code - Dynamic Systems for the Cloud Age" 2nd ed., O’Reilly, 2021.
+
+2. Microsoft: "What is Azure?", dostupno on-line: https://azure.microsoft.com/en-us/resources/cloud-
+computing-dictionary/what-is-azure [16.01.2025]
+
+3. Microsoft Learn: "What is infrastructure as code (IaC)?", dostupno on-line:
+https://learn.microsoft.com/en-us/devops/deliver/what-is-infrastructure-as-code [16.01.2025]
+
+4. Microsoft Learn: "What is Bicep?", dostupno on-line: https://learn.microsoft.com/en-us/azure/azure-
+resource-manager/bicep/overview?tabs=bicep [16.01.2025]
+
+5. Microsoft Learn: "Bicep documentation", dostupno on-line:
+https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/ [16.01.2025]
+6. Codefresh: "Infrastructure as Code on Azure: Tools and Best Practices", dostupno on-line:
+https://codefresh.io/learn/infrastructure-as-code/infrastructure-as-code-on-azure-tools-and-best-practices/
+[16.01.2025]
+7. NetApp: "Infrastructure as Code (IaC) in Azure: A Practical Guide", dostupno on-line:
+https://spot.io/resources/azure-automation/infrastructure-as-code-iac-in-azure-a-practical-guide/
+[16.01.2025]
