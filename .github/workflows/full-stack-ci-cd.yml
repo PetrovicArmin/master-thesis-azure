@@ -31,6 +31,8 @@ jobs:
           --template-file main.bicep \
           --parameters dbPassword="${{ secrets.DB_PASSWORD }}" \
           --parameters location="${{ secrets.AZURE_LOCATION || 'West Europe' }}" \
+          --parameters appGwSkuName="${{ secrets.APP_GW_SKU_NAME || 'Standard_v2' }}" \
+          --parameters alertEmailAddresses="${{ secrets.ALERT_EMAIL_ADDRESSES || '["apetrovic1@etf.unsa.ba"]' }}" \
           --verbose
 
   # Job 2: Check what changed
