@@ -1,0 +1,281 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.36.177.2456",
+      "templateHash": "3156359223510586225"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Lokacija za monitoring resurse"
+      }
+    },
+    "appName": {
+      "type": "string",
+      "metadata": {
+        "description": "Naziv aplikacije (backend ili frontend)"
+      }
+    },
+    "appType": {
+      "type": "string",
+      "metadata": {
+        "description": "Tip aplikacije (backend, frontend)"
+      }
+    },
+    "environment": {
+      "type": "string",
+      "defaultValue": "dev",
+      "metadata": {
+        "description": "Environment tag (dev, test, prod)"
+      }
+    },
+    "appServiceName": {
+      "type": "string",
+      "metadata": {
+        "description": "App Service name za koji se kreiraju alerts"
+      }
+    },
+    "applicationInsightsId": {
+      "type": "string",
+      "metadata": {
+        "description": "Application Insights ID (iz shared-monitoring modula)"
+      }
+    },
+    "actionGroupId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Action Group ID za alerts (iz shared-monitoring modula)"
+      }
+    },
+    "alertThresholds": {
+      "type": "object",
+      "defaultValue": {
+        "cpuPercentage": 80,
+        "memoryPercentage": 85,
+        "responseTimeSeconds": 5,
+        "http5xxCount": 5
+      },
+      "metadata": {
+        "description": "Custom alert thresholds za specifičnu aplikaciju"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-cpu-alert-{1}', parameters('appName'), parameters('environment'))]",
+      "location": "Global",
+      "properties": {
+        "description": "[format('Alert when {0} CPU usage is over {1}%', parameters('appType'), parameters('alertThresholds').cpuPercentage)]",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "HighCpuUsage",
+              "metricName": "CpuPercentage",
+              "operator": "GreaterThan",
+              "threshold": "[parameters('alertThresholds').cpuPercentage]",
+              "timeAggregation": "Average",
+              "criterionType": "StaticThresholdCriterion"
+            }
+          ]
+        },
+        "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+      },
+      "tags": {
+        "Environment": "[parameters('environment')]",
+        "Application": "[parameters('appName')]",
+        "AppType": "[parameters('appType')]",
+        "Purpose": "Performance Monitoring"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-memory-alert-{1}', parameters('appName'), parameters('environment'))]",
+      "location": "Global",
+      "properties": {
+        "description": "[format('Alert when {0} memory usage is over {1}%', parameters('appType'), parameters('alertThresholds').memoryPercentage)]",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "HighMemoryUsage",
+              "metricName": "MemoryPercentage",
+              "operator": "GreaterThan",
+              "threshold": "[parameters('alertThresholds').memoryPercentage]",
+              "timeAggregation": "Average",
+              "criterionType": "StaticThresholdCriterion"
+            }
+          ]
+        },
+        "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-response-time-alert-{1}', parameters('appName'), parameters('environment'))]",
+      "location": "Global",
+      "properties": {
+        "description": "[format('Alert when {0} response time is over {1} seconds', parameters('appType'), parameters('alertThresholds').responseTimeSeconds)]",
+        "severity": 3,
+        "enabled": true,
+        "scopes": [
+          "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "SlowResponseTime",
+              "metricName": "AverageResponseTime",
+              "operator": "GreaterThan",
+              "threshold": "[parameters('alertThresholds').responseTimeSeconds]",
+              "timeAggregation": "Average",
+              "criterionType": "StaticThresholdCriterion"
+            }
+          ]
+        },
+        "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-http-5xx-alert-{1}', parameters('appName'), parameters('environment'))]",
+      "location": "Global",
+      "properties": {
+        "description": "[format('Alert when {0} HTTP 5xx errors occur', parameters('appType'))]",
+        "severity": 1,
+        "enabled": true,
+        "scopes": [
+          "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+        ],
+        "evaluationFrequency": "PT1M",
+        "windowSize": "PT5M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "Http5xxErrors",
+              "metricName": "Http5xx",
+              "operator": "GreaterThan",
+              "threshold": "[parameters('alertThresholds').http5xxCount]",
+              "timeAggregation": "Total",
+              "criterionType": "StaticThresholdCriterion"
+            }
+          ]
+        },
+        "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-03-15-preview",
+      "name": "[format('{0}-specific-log-alert-{1}', parameters('appName'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "displayName": "[format('{0} {1} Specific Issues', parameters('appName'), parameters('appType'))]",
+        "description": "[format('Alert for {0}-specific critical issues', parameters('appType'))]",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "scopes": [
+          "[parameters('applicationInsightsId')]"
+        ],
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[if(equals(parameters('appType'), 'backend'), '            union traces, exceptions\n            | where timestamp > ago(15m)\n            | where cloud_RoleName contains \"backend\"\n            | where severityLevel >= 3 or message contains \"DATABASE_ERROR\" or message contains \"API_ERROR\"\n            | summarize count() by bin(timestamp, 5m)\n            | where count_ > 5\n          ', '            union traces, exceptions, pageViews\n            | where timestamp > ago(15m) \n            | where cloud_RoleName contains \"frontend\"\n            | where severityLevel >= 3 or message contains \"UI_ERROR\" or message contains \"NETWORK_ERROR\"\n            | summarize count() by bin(timestamp, 5m)\n            | where count_ > 10\n          ')]",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 1,
+                "minFailingPeriodsToAlert": 1
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": "[if(not(empty(parameters('actionGroupId'))), createArray(parameters('actionGroupId')), createArray())]",
+          "customProperties": {
+            "appName": "[parameters('appName')]",
+            "appType": "[parameters('appType')]"
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/workbooks",
+      "apiVersion": "2023-06-01",
+      "name": "[guid(format('{0}-workbook-{1}', parameters('appName'), parameters('environment')))]",
+      "location": "[parameters('location')]",
+      "kind": "shared",
+      "properties": {
+        "displayName": "[format('{0} {1} Monitoring', parameters('appName'), parameters('appType'))]",
+        "serializedData": "    {\n      \"version\": \"Notebook/1.0\",\n      \"items\": [\n        {\n          \"type\": 1,\n          \"content\": {\n            \"json\": \"# ${appName} ${appType} Monitoring\\\\n\\\\nDetailed performance and error analysis for ${appType} application.\"\n          },\n          \"name\": \"app-title\"\n        },\n        {\n          \"type\": 10,\n          \"content\": {\n            \"chartId\": \"app-performance\",\n            \"version\": \"MetricsItem/2.0\",\n            \"size\": 0,\n            \"chartType\": 2,\n            \"metricScope\": 0,\n            \"resourceIds\": [\n              \"/subscriptions/{subscription}/resourceGroups/{resourceGroup}/providers/Microsoft.Web/sites/${appServiceName}\"\n            ],\n            \"timeContext\": {\n              \"durationMs\": 3600000\n            },\n            \"metrics\": [\n              {\n                \"namespace\": \"Microsoft.Web/sites\",\n                \"metric\": \"Microsoft.Web/sites--Requests\",\n                \"aggregation\": 1\n              },\n              {\n                \"namespace\": \"Microsoft.Web/sites\", \n                \"metric\": \"Microsoft.Web/sites--AverageResponseTime\",\n                \"aggregation\": 4\n              }\n            ]\n          },\n          \"name\": \"app-metrics\"\n        }\n      ]\n    }\n    ",
+        "category": "workbook",
+        "sourceId": "[parameters('applicationInsightsId')]"
+      },
+      "tags": {
+        "Environment": "[parameters('environment')]",
+        "Application": "[parameters('appName')]",
+        "AppType": "[parameters('appType')]",
+        "Purpose": "App-Specific Monitoring"
+      }
+    }
+  ],
+  "outputs": {
+    "appWorkbookId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/workbooks', guid(format('{0}-workbook-{1}', parameters('appName'), parameters('environment'))))]"
+    },
+    "cpuAlertId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-cpu-alert-{1}', parameters('appName'), parameters('environment')))]"
+    },
+    "memoryAlertId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-memory-alert-{1}', parameters('appName'), parameters('environment')))]"
+    },
+    "responseTimeAlertId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-response-time-alert-{1}', parameters('appName'), parameters('environment')))]"
+    },
+    "http5xxAlertId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-http-5xx-alert-{1}', parameters('appName'), parameters('environment')))]"
+    },
+    "appSpecificLogAlertId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/scheduledQueryRules', format('{0}-specific-log-alert-{1}', parameters('appName'), parameters('environment')))]"
+    }
+  }
+}

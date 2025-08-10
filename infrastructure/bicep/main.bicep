@@ -15,7 +15,7 @@ param dbPassword string
 
 
 // 0. Managed Identity za deployment (za pisanje sekreta u Key Vault iz db.bicep)
-module deployerIdentity './deployer-identity.bicep' = {
+module deployerIdentity './modules/identity/deployer-identity.bicep' = {
   name: 'deployer-identity'
   params: {
     location: location
@@ -24,7 +24,7 @@ module deployerIdentity './deployer-identity.bicep' = {
 }
 
 // 1. Mreža (VNet, subnetovi, NSG-ovi)
-module network './network.bicep' = {
+module network './modules/network/network.bicep' = {
   name: 'network'
   params: {
     location: location
@@ -42,7 +42,7 @@ module network './network.bicep' = {
 }
 
 // 2. Azure Container Registry (ACR)
-module acr './acr.bicep' = {
+module acr './modules/storage/acr.bicep' = {
   name: 'acr'
   params: {
     location: location
@@ -52,7 +52,7 @@ module acr './acr.bicep' = {
 }
 
 // 3. Key Vault (prvo bez access policy, policy dodajemo kasnije iz backend/frontend modula)
-module keyvault './keyvault.bicep' = {
+module keyvault './modules/storage/keyvault.bicep' = {
   name: 'keyvault'
   params: {
     keyVaultName: 'mean-keyvault'
@@ -61,7 +61,7 @@ module keyvault './keyvault.bicep' = {
 }
 
 // 4. Baza (Cosmos DB/MongoDB, piše sekrete u Key Vault)
-module db './db.bicep' = {
+module db './modules/data/db.bicep' = {
   name: 'db'
   params: {
     cosmosAccountName: 'master-thesis-cosmosdb'
@@ -75,7 +75,7 @@ module db './db.bicep' = {
 }
 
 // Backend identity (user-assigned managed identity for backend app)
-module backendIdentity './backend/backend-identity.bicep' = {
+module backendIdentity './applications/backend/backend-identity.bicep' = {
   name: 'backend-identity'
   params: {
     backendAppName: 'mean-backend-app'
@@ -86,7 +86,7 @@ module backendIdentity './backend/backend-identity.bicep' = {
 // 5. Backend (App Service za Express, koristi ACR, Key Vault, VNet, Private Endpoint)
 var sharedAppServicePlanName = 'mean-backend-plan'
 
-module backend './backend/backend.bicep' = {
+module backend './applications/backend/backend.bicep' = {
   name: 'backend'
   params: {
     backendAppName: 'mean-backend-app'
@@ -118,7 +118,7 @@ module backend './backend/backend.bicep' = {
 }
 
 // Frontend identity (user-assigned managed identity for frontend app)
-module frontendIdentity './frontend/frontend-identity.bicep' = {
+module frontendIdentity './applications/frontend/frontend-identity.bicep' = {
   name: 'frontend-identity'
   params: {
     frontendAppName: 'mean-frontend-app'
@@ -127,7 +127,7 @@ module frontendIdentity './frontend/frontend-identity.bicep' = {
 }
 
 // 6. Frontend (App Service za Angular, koristi ACR, Key Vault, javni pristup)
-module frontend './frontend/frontend.bicep' = {
+module frontend './applications/frontend/frontend.bicep' = {
   name: 'frontend'
   params: {
     frontendAppName: 'mean-frontend-app'
@@ -154,7 +154,7 @@ module frontend './frontend/frontend.bicep' = {
 @description('SKU za Application Gateway (npr. WAF_v2, Standard_v2)')
 param appGwSkuName string = 'Standard_v2'
 
-module appgw './appgw.bicep' = {
+module appgw './modules/network/appgw.bicep' = {
   name: 'appgw'
   params: {
     location: location
@@ -170,7 +170,7 @@ module appgw './appgw.bicep' = {
 @description('Email adrese za alert notifikacije')
 param alertEmailAddresses array = []
 
-module sharedMonitoring './shared-monitoring.bicep' = {
+module sharedMonitoring './modules/monitoring/shared-monitoring.bicep' = {
   name: 'shared-monitoring'
   params: {
     location: location
@@ -182,7 +182,7 @@ module sharedMonitoring './shared-monitoring.bicep' = {
 }
 
 // 9. Backend App-Specific Monitoring - Alerts i Workbooks za backend
-module backendMonitoring './app-monitoring.bicep' = {
+module backendMonitoring './modules/monitoring/app-monitoring.bicep' = {
   name: 'backend-monitoring'
   params: {
     location: location
@@ -202,7 +202,7 @@ module backendMonitoring './app-monitoring.bicep' = {
 }
 
 // 10. Frontend App-Specific Monitoring - Alerts i Workbooks za frontend  
-module frontendMonitoring './app-monitoring.bicep' = {
+module frontendMonitoring './modules/monitoring/app-monitoring.bicep' = {
   name: 'frontend-monitoring'
   params: {
     location: location
@@ -222,7 +222,7 @@ module frontendMonitoring './app-monitoring.bicep' = {
 }
 
 // 11. Diagnostic Settings za Backend App Service
-module backendDiagnostics './diagnostic-settings.bicep' = {
+module backendDiagnostics './modules/monitoring/diagnostic-settings.bicep' = {
   name: 'backend-diagnostics'
   params: {
     logAnalyticsWorkspaceId: sharedMonitoring.outputs.logAnalyticsWorkspaceId
@@ -232,7 +232,7 @@ module backendDiagnostics './diagnostic-settings.bicep' = {
 }
 
 // 12. Diagnostic Settings za Frontend App Service
-module frontendDiagnostics './diagnostic-settings.bicep' = {
+module frontendDiagnostics './modules/monitoring/diagnostic-settings.bicep' = {
   name: 'frontend-diagnostics'
   params: {
     logAnalyticsWorkspaceId: sharedMonitoring.outputs.logAnalyticsWorkspaceId

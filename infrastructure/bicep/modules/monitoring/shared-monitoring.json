@@ -1,0 +1,216 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.36.177.2456",
+      "templateHash": "16341877359347961508"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Lokacija za monitoring resurse"
+      }
+    },
+    "applicationName": {
+      "type": "string",
+      "defaultValue": "mean-app",
+      "metadata": {
+        "description": "Naziv aplikacije (prefix za sve monitoring resurse)"
+      }
+    },
+    "environment": {
+      "type": "string",
+      "defaultValue": "dev",
+      "metadata": {
+        "description": "Environment tag (dev, test, prod)"
+      }
+    },
+    "logRetentionDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "metadata": {
+        "description": "Retention period za logove u danima"
+      }
+    },
+    "alertEmailAddresses": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Email adrese za alert notifikacije"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2023-09-01",
+      "name": "[format('{0}-logs-{1}', parameters('applicationName'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": "[parameters('logRetentionDays')]",
+        "features": {
+          "enableLogAccessUsingOnlyResourcePermissions": true
+        },
+        "workspaceCapping": {
+          "dailyQuotaGb": 5
+        }
+      },
+      "tags": {
+        "Environment": "[parameters('environment')]",
+        "Application": "[parameters('applicationName')]",
+        "Purpose": "Shared Monitoring"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/components",
+      "apiVersion": "2020-02-02",
+      "name": "[format('{0}-insights-{1}', parameters('applicationName'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "kind": "web",
+      "properties": {
+        "Application_Type": "web",
+        "Flow_Type": "Bluefield",
+        "Request_Source": "rest",
+        "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('applicationName'), parameters('environment')))]",
+        "IngestionMode": "LogAnalytics",
+        "publicNetworkAccessForIngestion": "Enabled",
+        "publicNetworkAccessForQuery": "Enabled"
+      },
+      "tags": {
+        "Environment": "[parameters('environment')]",
+        "Application": "[parameters('applicationName')]",
+        "Purpose": "Shared Application Telemetry"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('applicationName'), parameters('environment')))]"
+      ]
+    },
+    {
+      "condition": "[greater(length(parameters('alertEmailAddresses')), 0)]",
+      "type": "Microsoft.Insights/actionGroups",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment'))]",
+      "location": "Global",
+      "properties": {
+        "copy": [
+          {
+            "name": "emailReceivers",
+            "count": "[length(parameters('alertEmailAddresses'))]",
+            "input": {
+              "name": "[replace(parameters('alertEmailAddresses')[copyIndex('emailReceivers')], '@', '-at-')]",
+              "emailAddress": "[parameters('alertEmailAddresses')[copyIndex('emailReceivers')]]",
+              "useCommonAlertSchema": true
+            }
+          }
+        ],
+        "groupShortName": "MeanAlerts",
+        "enabled": true,
+        "smsReceivers": [],
+        "webhookReceivers": []
+      },
+      "tags": {
+        "Environment": "[parameters('environment')]",
+        "Application": "[parameters('applicationName')]",
+        "Purpose": "Shared Alert Notifications"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-03-15-preview",
+      "name": "[format('{0}-global-health-alert-{1}', parameters('applicationName'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "displayName": "Global Application Health Alert",
+        "description": "Alert for critical application-wide issues",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "scopes": [
+          "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+        ],
+        "criteria": {
+          "allOf": [
+            {
+              "query": "            union traces, exceptions, requests\n            | where timestamp > ago(15m)\n            | where severityLevel >= 3 or (success == false and resultCode startswith \"5\")\n            | summarize criticalEvents = count() by bin(timestamp, 5m)\n            | where criticalEvents > 20\n          ",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 1,
+                "minFailingPeriodsToAlert": 1
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": "[if(greater(length(parameters('alertEmailAddresses')), 0), createArray(resourceId('Microsoft.Insights/actionGroups', format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment')))), createArray())]",
+          "customProperties": {}
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment')))]",
+        "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Insights/workbooks",
+      "apiVersion": "2023-06-01",
+      "name": "[guid(format('{0}-global-workbook-{1}', parameters('applicationName'), parameters('environment')))]",
+      "location": "[parameters('location')]",
+      "kind": "shared",
+      "properties": {
+        "displayName": "[format('{0} Global Monitoring Dashboard', parameters('applicationName'))]",
+        "serializedData": "    {\n      \"version\": \"Notebook/1.0\",\n      \"items\": [\n        {\n          \"type\": 1,\n          \"content\": {\n            \"json\": \"# MEAN Stack Global Application Monitoring\\\\n\\\\nOverview of complete application health, performance, and user activity across all services.\"\n          },\n          \"name\": \"global-title\"\n        },\n        {\n          \"type\": 10,\n          \"content\": {\n            \"chartId\": \"global-overview\",\n            \"version\": \"MetricsItem/2.0\",\n            \"size\": 0,\n            \"chartType\": 2,\n            \"metricScope\": 0,\n            \"timeContext\": {\n              \"durationMs\": 3600000\n            }\n          },\n          \"name\": \"global-overview-chart\"\n        }\n      ]\n    }\n    ",
+        "category": "workbook",
+        "sourceId": "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+      },
+      "tags": {
+        "Environment": "[parameters('environment')]",
+        "Application": "[parameters('applicationName')]",
+        "Purpose": "Global Monitoring Dashboard"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('applicationName'), parameters('environment')))]"
+    },
+    "logAnalyticsWorkspaceName": {
+      "type": "string",
+      "value": "[format('{0}-logs-{1}', parameters('applicationName'), parameters('environment'))]"
+    },
+    "applicationInsightsId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+    },
+    "applicationInsightsInstrumentationKey": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment'))), '2020-02-02').InstrumentationKey]"
+    },
+    "applicationInsightsConnectionString": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment'))), '2020-02-02').ConnectionString]"
+    },
+    "actionGroupId": {
+      "type": "string",
+      "value": "[if(greater(length(parameters('alertEmailAddresses')), 0), resourceId('Microsoft.Insights/actionGroups', format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment'))), '')]"
+    },
+    "globalWorkbookId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/workbooks', guid(format('{0}-global-workbook-{1}', parameters('applicationName'), parameters('environment'))))]"
+    }
+  }
+}

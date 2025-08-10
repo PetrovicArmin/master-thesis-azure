@@ -28,7 +28,7 @@ jobs:
       run: |
         az deployment group create \
           --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
-          --template-file main.bicep \
+          --template-file infrastructure/bicep/main.bicep \
           --parameters dbPassword="${{ secrets.DB_PASSWORD }}" \
           --parameters location="${{ secrets.AZURE_LOCATION || 'West Europe' }}" \
           --parameters appGwSkuName="${{ secrets.APP_GW_SKU_NAME || 'Standard_v2' }}" \
@@ -51,9 +51,9 @@ jobs:
       with:
         filters: |
           backend:
-            - 'mean-docker/api/**'
+            - 'applications/mean-docker/api/**'
           frontend:
-            - 'mean-docker/frontend/**'
+            - 'applications/mean-docker/frontend/**'
 
   # Job 3: Build Backend (conditionally)
   build-backend:
@@ -93,8 +93,8 @@ jobs:
     - name: Build and push backend image
       uses: docker/build-push-action@v5
       with:
-        context: ./mean-docker/api
-        file: ./mean-docker/api/Dockerfile
+        context: ./applications/mean-docker/api
+        file: ./applications/mean-docker/api/Dockerfile
         platforms: linux/amd64
         push: true
         tags: ${{ steps.backend-meta.outputs.tags }}
@@ -139,8 +139,8 @@ jobs:
     - name: Build and push frontend image
       uses: docker/build-push-action@v5
       with:
-        context: ./mean-docker/frontend
-        file: ./mean-docker/frontend/Dockerfile
+        context: ./applications/mean-docker/frontend
+        file: ./applications/mean-docker/frontend/Dockerfile
         platforms: linux/amd64
         push: true
         tags: ${{ steps.frontend-meta.outputs.tags }}

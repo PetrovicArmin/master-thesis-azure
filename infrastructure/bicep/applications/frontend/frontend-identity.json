@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.36.177.2456",
+      "templateHash": "11017541915300801197"
+    }
+  },
+  "definitions": {
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string"
+        },
+        "principalId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "parameters": {
+    "frontendAppName": {
+      "type": "string",
+      "defaultValue": "mean-frontend-app",
+      "metadata": {
+        "description": "Name of the frontend App Service"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Resource group location"
+      }
+    }
+  },
+  "resources": {
+    "frontendIdentity": {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[format('{0}-identity', parameters('frontendAppName'))]",
+      "location": "[parameters('location')]"
+    }
+  },
+  "outputs": {
+    "frontendIdentity": {
+      "$ref": "#/definitions/Identity",
+      "value": {
+        "clientId": "[reference('frontendIdentity').clientId]",
+        "principalId": "[reference('frontendIdentity').principalId]",
+        "tenantId": "[reference('frontendIdentity').tenantId]",
+        "id": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('frontendAppName')))]"
+      }
+    }
+  }
+}

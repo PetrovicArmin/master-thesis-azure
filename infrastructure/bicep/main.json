@@ -1,0 +1,3233 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.36.177.2456",
+      "templateHash": "15475387893449949705"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Lokacija (region) za sve resurse"
+      }
+    },
+    "dbPassword": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Lozinka za bazu (secure parametar, koristi npr. GitHub Secret ili param datoteku)"
+      }
+    },
+    "appGwSkuName": {
+      "type": "string",
+      "defaultValue": "Standard_v2",
+      "metadata": {
+        "description": "SKU za Application Gateway (npr. WAF_v2, Standard_v2)"
+      }
+    },
+    "alertEmailAddresses": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Email adrese za alert notifikacije"
+      }
+    }
+  },
+  "variables": {
+    "sharedAppServicePlanName": "mean-backend-plan"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "deployer-identity",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "identityName": {
+            "value": "mean-deployer-identity"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "11034901606939512469"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Lokacija za managed identity"
+              }
+            },
+            "identityName": {
+              "type": "string",
+              "defaultValue": "mean-deployer-identity",
+              "metadata": {
+                "description": "Naziv managed identity"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[parameters('identityName')]",
+              "location": "[parameters('location')]"
+            }
+          ],
+          "outputs": {
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName')), '2023-01-31').principalId]"
+            },
+            "clientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName')), '2023-01-31').clientId]"
+            },
+            "resourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName'))]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "network",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "vnetAddressPrefix": {
+            "value": "10.10.0.0/16"
+          },
+          "appSubnetPrefix": {
+            "value": "10.10.1.0/24"
+          },
+          "dbSubnetPrefix": {
+            "value": "10.10.2.0/24"
+          },
+          "publicSubnetPrefix": {
+            "value": "10.10.10.0/24"
+          },
+          "vnetName": {
+            "value": "mean-vnet"
+          },
+          "appSubnetName": {
+            "value": "app-subnet"
+          },
+          "dbSubnetName": {
+            "value": "db-subnet"
+          },
+          "publicSubnetName": {
+            "value": "public-subnet"
+          },
+          "privateEndpointSubnetPrefix": {
+            "value": "10.10.3.0/24"
+          },
+          "privateEndpointSubnetName": {
+            "value": "private-endpoint-subnet"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "2734947064195289674"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Lokacija (region) za mrežu, npr. westeurope"
+              }
+            },
+            "vnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "10.10.0.0/16",
+              "metadata": {
+                "description": "CIDR adresa za celu VNet mrežu"
+              }
+            },
+            "appSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "10.10.1.0/24",
+              "metadata": {
+                "description": "CIDR za subnet u kojem će biti backend i frontend servisi (privatni subnet)"
+              }
+            },
+            "dbSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "10.10.2.0/24",
+              "metadata": {
+                "description": "CIDR za subnet u kojem će biti baza (privatni subnet)"
+              }
+            },
+            "publicSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "10.10.10.0/24",
+              "metadata": {
+                "description": "CIDR za subnet u kojem će biti load balancer/NAT gateway (javni subnet)"
+              }
+            },
+            "privateEndpointSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "10.10.3.0/24",
+              "metadata": {
+                "description": "CIDR za subnet za Private Endpoint"
+              }
+            },
+            "vnetName": {
+              "type": "string",
+              "defaultValue": "mean-vnet",
+              "metadata": {
+                "description": "Naziv virtualne mreže"
+              }
+            },
+            "appSubnetName": {
+              "type": "string",
+              "defaultValue": "app-subnet",
+              "metadata": {
+                "description": "Naziv subnetova"
+              }
+            },
+            "dbSubnetName": {
+              "type": "string",
+              "defaultValue": "db-subnet"
+            },
+            "publicSubnetName": {
+              "type": "string",
+              "defaultValue": "public-subnet"
+            },
+            "privateEndpointSubnetName": {
+              "type": "string",
+              "defaultValue": "private-endpoint-subnet"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2024-07-01",
+              "name": "[parameters('vnetName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('vnetAddressPrefix')]"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-07-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('appSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('appSubnetPrefix')]",
+                "delegations": [
+                  {
+                    "name": "webapp-delegation",
+                    "properties": {
+                      "serviceName": "Microsoft.Web/serverFarms"
+                    }
+                  }
+                ],
+                "networkSecurityGroup": {
+                  "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'app-nsg')]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', 'app-nsg')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-07-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('dbSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('dbSubnetPrefix')]",
+                "networkSecurityGroup": {
+                  "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'db-nsg')]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', 'db-nsg')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-07-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('publicSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('publicSubnetPrefix')]",
+                "networkSecurityGroup": {
+                  "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'public-nsg')]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', 'public-nsg')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-07-01",
+              "name": "private-endpoint-nsg",
+              "location": "[parameters('location')]",
+              "properties": {
+                "securityRules": []
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-07-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('privateEndpointSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('privateEndpointSubnetPrefix')]",
+                "privateEndpointNetworkPolicies": "Disabled",
+                "networkSecurityGroup": {
+                  "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'private-endpoint-nsg')]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', 'private-endpoint-nsg')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-07-01",
+              "name": "app-nsg",
+              "location": "[parameters('location')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "Allow-HTTP-From-Public",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "[parameters('publicSubnetPrefix')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "[parameters('appSubnetPrefix')]",
+                      "destinationPortRange": "80"
+                    }
+                  },
+                  {
+                    "name": "Allow-HTTPS-From-Public",
+                    "properties": {
+                      "priority": 110,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "[parameters('publicSubnetPrefix')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "[parameters('appSubnetPrefix')]",
+                      "destinationPortRange": "443"
+                    }
+                  },
+                  {
+                    "name": "Allow-Outbound-Internet-443",
+                    "properties": {
+                      "priority": 200,
+                      "direction": "Outbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "[parameters('appSubnetPrefix')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "Internet",
+                      "destinationPortRange": "443"
+                    }
+                  },
+                  {
+                    "name": "Allow-Outbound-Internet-80",
+                    "properties": {
+                      "priority": 210,
+                      "direction": "Outbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "[parameters('appSubnetPrefix')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "Internet",
+                      "destinationPortRange": "80"
+                    }
+                  },
+                  {
+                    "name": "Allow-Outbound-NetworkWatcher",
+                    "properties": {
+                      "priority": 220,
+                      "direction": "Outbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourceAddressPrefix": "[parameters('appSubnetPrefix')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "AzureCloud",
+                      "destinationPortRange": "*"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-07-01",
+              "name": "db-nsg",
+              "location": "[parameters('location')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "Allow-From-App-Subnet",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "[parameters('appSubnetPrefix')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "[parameters('dbSubnetPrefix')]",
+                      "destinationPortRange": "*"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-07-01",
+              "name": "public-nsg",
+              "location": "[parameters('location')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "Allow-All-Inbound-From-Internet",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourceAddressPrefix": "Internet",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "*"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "outputs": {
+            "vnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+            },
+            "appSubnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('appSubnetName'))]"
+            },
+            "dbSubnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('dbSubnetName'))]"
+            },
+            "publicSubnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('publicSubnetName'))]"
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('privateEndpointSubnetName'))]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "acr",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "acrName": {
+            "value": "meanacr"
+          },
+          "sku": {
+            "value": "Standard"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "11192447800718329586"
+            }
+          },
+          "parameters": {
+            "acrName": {
+              "type": "string",
+              "defaultValue": "meanacr",
+              "metadata": {
+                "description": "Name of the Azure Container Registry"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Location for the ACR"
+              }
+            },
+            "sku": {
+              "type": "string",
+              "defaultValue": "Standard",
+              "metadata": {
+                "description": "SKU for the ACR (Basic, Standard, Premium)"
+              }
+            },
+            "zoneRedundancy": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Enable zone redundancy for ACR (only for Premium SKU)"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ContainerRegistry/registries",
+              "apiVersion": "2023-07-01",
+              "name": "[parameters('acrName')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "[parameters('sku')]"
+              },
+              "properties": {
+                "adminUserEnabled": false,
+                "publicNetworkAccess": "Enabled",
+                "networkRuleBypassOptions": "AzureServices",
+                "policies": {
+                  "retentionPolicy": {
+                    "status": "enabled",
+                    "days": 30
+                  },
+                  "trustPolicy": {
+                    "status": "disabled",
+                    "type": "Notary"
+                  }
+                },
+                "encryption": {
+                  "status": "disabled"
+                },
+                "dataEndpointEnabled": false,
+                "zoneRedundancy": "[if(parameters('zoneRedundancy'), 'Enabled', 'Disabled')]"
+              }
+            }
+          ],
+          "outputs": {
+            "acrLoginServer": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), '2023-07-01').loginServer]"
+            },
+            "acrResourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "keyvault",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "keyVaultName": {
+            "value": "mean-keyvault"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "13809230988382446068"
+            }
+          },
+          "parameters": {
+            "keyVaultName": {
+              "type": "string",
+              "defaultValue": "mean-keyvault",
+              "metadata": {
+                "description": "Name of the Key Vault"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Location for the Key Vault"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-07-01",
+              "name": "[parameters('keyVaultName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "tenantId": "[subscription().tenantId]",
+                "enabledForDeployment": true,
+                "accessPolicies": [],
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": false,
+                "enableSoftDelete": true,
+                "softDeleteRetentionInDays": 90
+              }
+            }
+          ],
+          "outputs": {
+            "keyVaultName": {
+              "type": "string",
+              "value": "[parameters('keyVaultName')]"
+            },
+            "keyVaultUri": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), '2023-07-01').vaultUri]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "db",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "cosmosAccountName": {
+            "value": "master-thesis-cosmosdb"
+          },
+          "dbName": {
+            "value": "contact_db"
+          },
+          "dbUser": {
+            "value": "dbuser"
+          },
+          "dbPassword": {
+            "value": "[parameters('dbPassword')]"
+          },
+          "keyVaultName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'keyvault'), '2022-09-01').outputs.keyVaultName.value]"
+          },
+          "accessObjectId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'deployer-identity'), '2022-09-01').outputs.principalId.value]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "1738668304373451240"
+            }
+          },
+          "parameters": {
+            "cosmosAccountName": {
+              "type": "string",
+              "defaultValue": "master-thesis-cosmosdb",
+              "metadata": {
+                "description": "Cosmos DB account name"
+              }
+            },
+            "dbName": {
+              "type": "string",
+              "defaultValue": "contact_db",
+              "metadata": {
+                "description": "Cosmos DB database name"
+              }
+            },
+            "dbUser": {
+              "type": "string",
+              "defaultValue": "dbuser",
+              "metadata": {
+                "description": "MongoDB username"
+              }
+            },
+            "dbPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "MongoDB password"
+              }
+            },
+            "keyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Key Vault name for secret storage"
+              }
+            },
+            "accessObjectId": {
+              "type": "string",
+              "metadata": {
+                "description": "Object ID of the identity that will write secrets to Key Vault"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Location"
+              }
+            }
+          },
+          "variables": {
+            "dbPort": "10255"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.KeyVault/vaults/accessPolicies",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/add', parameters('keyVaultName'))]",
+              "properties": {
+                "accessPolicies": [
+                  {
+                    "tenantId": "[subscription().tenantId]",
+                    "objectId": "[parameters('accessObjectId')]",
+                    "permissions": {
+                      "secrets": [
+                        "get",
+                        "list",
+                        "set"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts",
+              "apiVersion": "2023-04-15",
+              "name": "[parameters('cosmosAccountName')]",
+              "location": "[parameters('location')]",
+              "kind": "MongoDB",
+              "properties": {
+                "databaseAccountOfferType": "Standard",
+                "locations": [
+                  {
+                    "locationName": "[parameters('location')]",
+                    "failoverPriority": 0
+                  }
+                ],
+                "apiProperties": {
+                  "serverVersion": "4.2"
+                },
+                "enableFreeTier": true
+              }
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/mongodbDatabases",
+              "apiVersion": "2023-04-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), parameters('dbName'))]",
+              "properties": {
+                "resource": {
+                  "id": "[parameters('dbName')]"
+                },
+                "options": {}
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-db-username', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[parameters('dbUser')]"
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-db-password', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[parameters('dbPassword')]"
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-initdb-root-username', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[parameters('dbUser')]"
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-initdb-root-password', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[parameters('dbPassword')]"
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-db-host', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[reference(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), '2023-04-15').documentEndpoint]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-db-port', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[variables('dbPort')]"
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-db-database', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[parameters('dbName')]"
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2024-04-01-preview",
+              "name": "[format('{0}/mongo-db-parameters', parameters('keyVaultName'))]",
+              "properties": {
+                "value": "[format('?ssl=true&retrywrites=false&maxIdleTimeMS=120000&appName=@{0}@', parameters('cosmosAccountName'))]"
+              }
+            }
+          ],
+          "outputs": {
+            "MONGO_DB_USERNAME": {
+              "type": "string",
+              "value": "[parameters('dbUser')]"
+            },
+            "MONGO_DB_HOST": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), '2023-04-15').documentEndpoint]"
+            },
+            "MONGO_DB_PORT": {
+              "type": "string",
+              "value": "[variables('dbPort')]"
+            },
+            "MONGO_DB_DATABASE": {
+              "type": "string",
+              "value": "[parameters('dbName')]"
+            },
+            "MONGO_DB_PARAMETERS": {
+              "type": "string",
+              "value": "[format('?ssl=true&retrywrites=false&maxIdleTimeMS=120000&appName=@{0}@', parameters('cosmosAccountName'))]"
+            },
+            "MONGO_INITDB_ROOT_USERNAME": {
+              "type": "string",
+              "value": "[parameters('dbUser')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'deployer-identity')]",
+        "[resourceId('Microsoft.Resources/deployments', 'keyvault')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "backend-identity",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "backendAppName": {
+            "value": "mean-backend-app"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "10396351424242570737"
+            }
+          },
+          "definitions": {
+            "Identity": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "principalId": {
+                  "type": "string"
+                },
+                "tenantId": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "parameters": {
+            "backendAppName": {
+              "type": "string",
+              "defaultValue": "mean-backend-app",
+              "metadata": {
+                "description": "Name of the backend App Service"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Resource group location"
+              }
+            }
+          },
+          "resources": {
+            "backendIdentity": {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[format('{0}-identity', parameters('backendAppName'))]",
+              "location": "[parameters('location')]"
+            }
+          },
+          "outputs": {
+            "backendIdentity": {
+              "$ref": "#/definitions/Identity",
+              "value": {
+                "clientId": "[reference('backendIdentity').clientId]",
+                "principalId": "[reference('backendIdentity').principalId]",
+                "tenantId": "[reference('backendIdentity').tenantId]",
+                "id": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('backendAppName')))]"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "backend",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "backendAppName": {
+            "value": "mean-backend-app"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appServicePlanName": {
+            "value": "[variables('sharedAppServicePlanName')]"
+          },
+          "acrLoginServer": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'acr'), '2022-09-01').outputs.acrLoginServer.value]"
+          },
+          "acrImageName": {
+            "value": "backend:latest"
+          },
+          "acrResourceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'acr'), '2022-09-01').outputs.acrResourceId.value]"
+          },
+          "keyVaultName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'keyvault'), '2022-09-01').outputs.keyVaultName.value]"
+          },
+          "envSecretNames": {
+            "value": [
+              {
+                "key": "id-project",
+                "value": "ID_PROJECT"
+              },
+              {
+                "key": "base-href",
+                "value": "BASE_HREF"
+              },
+              {
+                "key": "PORT",
+                "value": "PORT"
+              },
+              {
+                "key": "node-env",
+                "value": "NODE_ENV"
+              },
+              {
+                "key": "SECRET",
+                "value": "SECRET"
+              },
+              {
+                "key": "mongo-db-username",
+                "value": "MONGO_DB_USERNAME"
+              },
+              {
+                "key": "mongo-db-password",
+                "value": "MONGO_DB_PASSWORD"
+              },
+              {
+                "key": "mongo-db-host",
+                "value": "MONGO_DB_HOST"
+              },
+              {
+                "key": "mongo-db-port",
+                "value": "MONGO_DB_PORT"
+              },
+              {
+                "key": "mongo-db-database",
+                "value": "MONGO_DB_DATABASE"
+              },
+              {
+                "key": "mongo-db-parameters",
+                "value": "MONGO_DB_PARAMETERS"
+              },
+              {
+                "key": "mongo-initdb-root-username",
+                "value": "MONGO_INITDB_ROOT_USERNAME"
+              },
+              {
+                "key": "mongo-initdb-root-password",
+                "value": "MONGO_INITDB_ROOT_PASSWORD"
+              }
+            ]
+          },
+          "appSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2022-09-01').outputs.appSubnetId.value]"
+          },
+          "backendIdentity": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'backend-identity'), '2022-09-01').outputs.backendIdentity.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2022-09-01').outputs.privateEndpointSubnetId.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "5870582289912649100"
+            }
+          },
+          "definitions": {
+            "Identity": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "principalId": {
+                  "type": "string"
+                },
+                "tenantId": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "parameters": {
+            "backendAppName": {
+              "type": "string",
+              "defaultValue": "mean-backend-app",
+              "metadata": {
+                "description": "Name of the backend App Service"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Resource group location"
+              }
+            },
+            "appServicePlanName": {
+              "type": "string",
+              "defaultValue": "mean-backend-plan",
+              "metadata": {
+                "description": "App Service Plan name"
+              }
+            },
+            "acrLoginServer": {
+              "type": "string",
+              "metadata": {
+                "description": "ACR login server (output from acr.bicep)"
+              }
+            },
+            "acrImageName": {
+              "type": "string",
+              "metadata": {
+                "description": "ACR image name (e.g. backend:latest)"
+              }
+            },
+            "acrResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "ACR resource id (for managed identity access)"
+              }
+            },
+            "keyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Key Vault name (for secret references)"
+              }
+            },
+            "envSecretNames": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of environment variables to fetch from Key Vault, as array of objects: [{ key: <keyvault secret name>, value: <app env var name> }]"
+              }
+            },
+            "backendIdentity": {
+              "$ref": "#/definitions/Identity",
+              "metadata": {
+                "description": "User-assigned managed identity resource for the backend app"
+              }
+            },
+            "appSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "App subnet id for VNet integration"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet ID for Private Endpoint"
+              }
+            }
+          },
+          "variables": {
+            "copy": [
+              {
+                "name": "envSettings",
+                "count": "[length(parameters('envSecretNames'))]",
+                "input": {
+                  "name": "[parameters('envSecretNames')[copyIndex('envSettings')].value]",
+                  "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/{1}/)', parameters('keyVaultName'), parameters('envSecretNames')[copyIndex('envSettings')].key)]"
+                }
+              }
+            ],
+            "defaultAppSettings": [
+              {
+                "name": "DOCKER_REGISTRY_SERVER_URL",
+                "value": "[format('https://{0}', parameters('acrLoginServer'))]"
+              },
+              {
+                "name": "DOCKER_REGISTRY_SERVER_IDENTITY_RESOURCE_ID",
+                "value": "[parameters('backendIdentity').id]"
+              },
+              {
+                "name": "WEBSITES_PORT",
+                "value": "8080"
+              }
+            ],
+            "mergedAppSettings": "[concat(variables('defaultAppSettings'), variables('envSettings'))]"
+          },
+          "resources": {
+            "backendPlan": {
+              "type": "Microsoft.Web/serverfarms",
+              "apiVersion": "2023-01-01",
+              "name": "[parameters('appServicePlanName')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "S1",
+                "tier": "Standard",
+                "size": "S1",
+                "capacity": 3
+              },
+              "kind": "linux",
+              "properties": {
+                "reserved": true
+              }
+            },
+            "kvAccessBackend": {
+              "type": "Microsoft.KeyVault/vaults/accessPolicies",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/add', parameters('keyVaultName'))]",
+              "properties": {
+                "accessPolicies": [
+                  {
+                    "tenantId": "[subscription().tenantId]",
+                    "objectId": "[parameters('backendIdentity').principalId]",
+                    "permissions": {
+                      "secrets": [
+                        "get",
+                        "list",
+                        "set"
+                      ]
+                    }
+                  },
+                  {
+                    "tenantId": "[subscription().tenantId]",
+                    "objectId": "[reference('backendApp', '2023-01-01', 'full').identity.principalId]",
+                    "permissions": {
+                      "secrets": [
+                        "get",
+                        "list",
+                        "set"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "backendApp"
+              ]
+            },
+            "existingAcr": {
+              "existing": true,
+              "type": "Microsoft.ContainerRegistry/registries",
+              "apiVersion": "2023-07-01",
+              "name": "[split(parameters('acrResourceId'), '/')[8]]"
+            },
+            "acrRoleAssignment": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', split(parameters('acrResourceId'), '/')[8])]",
+              "name": "[guid(parameters('acrResourceId'), parameters('backendIdentity').id, 'acrpull')]",
+              "properties": {
+                "principalId": "[parameters('backendIdentity').principalId]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+                "principalType": "ServicePrincipal"
+              }
+            },
+            "acrRoleAssignmentSystem": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', split(parameters('acrResourceId'), '/')[8])]",
+              "name": "[guid(parameters('acrResourceId'), resourceId('Microsoft.Web/sites', parameters('backendAppName')), 'acrpull-system')]",
+              "properties": {
+                "principalId": "[reference('backendApp', '2023-01-01', 'full').identity.principalId]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+                "principalType": "ServicePrincipal"
+              },
+              "dependsOn": [
+                "backendApp"
+              ]
+            },
+            "backendApp": {
+              "type": "Microsoft.Web/sites",
+              "apiVersion": "2023-01-01",
+              "name": "[parameters('backendAppName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "SystemAssigned, UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('backendIdentity').id)]": {}
+                }
+              },
+              "properties": {
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+                "siteConfig": {
+                  "linuxFxVersion": "[format('DOCKER|{0}/{1}', parameters('acrLoginServer'), parameters('acrImageName'))]",
+                  "appSettings": "[variables('mergedAppSettings')]",
+                  "alwaysOn": true
+                },
+                "httpsOnly": true,
+                "publicNetworkAccess": "Disabled",
+                "virtualNetworkSubnetId": "[parameters('appSubnetId')]"
+              },
+              "dependsOn": [
+                "acrRoleAssignment",
+                "backendPlan"
+              ]
+            },
+            "backendPrivateEndpoint": {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}-pe', parameters('backendAppName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "backendAppConnection",
+                    "properties": {
+                      "privateLinkServiceId": "[resourceId('Microsoft.Web/sites', parameters('backendAppName'))]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "backendApp"
+              ]
+            }
+          },
+          "outputs": {
+            "backendAppName": {
+              "type": "string",
+              "value": "[parameters('backendAppName')]"
+            },
+            "backendAppUrl": {
+              "type": "string",
+              "value": "[format('https://{0}', reference('backendApp').defaultHostName)]"
+            },
+            "backendIdentityId": {
+              "type": "string",
+              "value": "[parameters('backendIdentity').id]"
+            },
+            "backendAppFqdn": {
+              "type": "string",
+              "value": "[format('{0}.privatelink.azurewebsites.net', parameters('backendAppName'))]"
+            },
+            "backendPlanName": {
+              "type": "string",
+              "value": "[parameters('appServicePlanName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'acr')]",
+        "[resourceId('Microsoft.Resources/deployments', 'backend-identity')]",
+        "[resourceId('Microsoft.Resources/deployments', 'keyvault')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "frontend-identity",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "frontendAppName": {
+            "value": "mean-frontend-app"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "11017541915300801197"
+            }
+          },
+          "definitions": {
+            "Identity": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "principalId": {
+                  "type": "string"
+                },
+                "tenantId": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "parameters": {
+            "frontendAppName": {
+              "type": "string",
+              "defaultValue": "mean-frontend-app",
+              "metadata": {
+                "description": "Name of the frontend App Service"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Resource group location"
+              }
+            }
+          },
+          "resources": {
+            "frontendIdentity": {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[format('{0}-identity', parameters('frontendAppName'))]",
+              "location": "[parameters('location')]"
+            }
+          },
+          "outputs": {
+            "frontendIdentity": {
+              "$ref": "#/definitions/Identity",
+              "value": {
+                "clientId": "[reference('frontendIdentity').clientId]",
+                "principalId": "[reference('frontendIdentity').principalId]",
+                "tenantId": "[reference('frontendIdentity').tenantId]",
+                "id": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('frontendAppName')))]"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "frontend",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "frontendAppName": {
+            "value": "mean-frontend-app"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appServicePlanName": {
+            "value": "mean-frontend-plan"
+          },
+          "acrLoginServer": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'acr'), '2022-09-01').outputs.acrLoginServer.value]"
+          },
+          "acrImageName": {
+            "value": "frontend:latest"
+          },
+          "acrResourceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'acr'), '2022-09-01').outputs.acrResourceId.value]"
+          },
+          "keyVaultName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'keyvault'), '2022-09-01').outputs.keyVaultName.value]"
+          },
+          "envSecretNames": {
+            "value": [
+              {
+                "key": "api-url",
+                "value": "API_URL"
+              },
+              {
+                "key": "id-project",
+                "value": "ID_PROJECT"
+              },
+              {
+                "key": "base-href",
+                "value": "BASE_HREF"
+              },
+              {
+                "key": "PORT",
+                "value": "PORT"
+              },
+              {
+                "key": "node-env",
+                "value": "NODE_ENV"
+              },
+              {
+                "key": "SECRET",
+                "value": "SECRET"
+              }
+            ]
+          },
+          "apiGatewayUrl": {
+            "value": "[format('https://{0}', reference(resourceId('Microsoft.Resources/deployments', 'appgw'), '2022-09-01').outputs.appGwPublicIp.value)]"
+          },
+          "frontendIdentity": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'frontend-identity'), '2022-09-01').outputs.frontendIdentity.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "4050619791053058949"
+            }
+          },
+          "definitions": {
+            "Identity": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "principalId": {
+                  "type": "string"
+                },
+                "tenantId": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "parameters": {
+            "frontendAppName": {
+              "type": "string",
+              "defaultValue": "mean-frontend-app",
+              "metadata": {
+                "description": "Name of the frontend App Service"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Resource group location"
+              }
+            },
+            "appServicePlanName": {
+              "type": "string",
+              "defaultValue": "frontend-plan",
+              "metadata": {
+                "description": "App Service Plan name (output from backend.bicep)"
+              }
+            },
+            "acrLoginServer": {
+              "type": "string",
+              "metadata": {
+                "description": "ACR login server (output from acr.bicep)"
+              }
+            },
+            "acrImageName": {
+              "type": "string",
+              "metadata": {
+                "description": "ACR image name (e.g. frontend:latest)"
+              }
+            },
+            "acrResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "ACR resource id (for managed identity access)"
+              }
+            },
+            "keyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Key Vault name (for secret references)"
+              }
+            },
+            "envSecretNames": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of environment variables to fetch from Key Vault, as array of objects: [{ key: <keyvault secret name>, value: <app env var name> }]"
+              }
+            },
+            "apiGatewayUrl": {
+              "type": "string",
+              "metadata": {
+                "description": "API Gateway public URL (npr. https://myappgw.eastus.cloudapp.azure.com)"
+              }
+            },
+            "frontendIdentity": {
+              "$ref": "#/definitions/Identity",
+              "metadata": {
+                "description": "Frontend user-assigned managed identity"
+              }
+            }
+          },
+          "variables": {
+            "copy": [
+              {
+                "name": "envSettings",
+                "count": "[length(parameters('envSecretNames'))]",
+                "input": "[if(equals(parameters('envSecretNames')[copyIndex('envSettings')].value, 'API_URL'), createObject('name', parameters('envSecretNames')[copyIndex('envSettings')].value, 'value', parameters('apiGatewayUrl')), createObject('name', parameters('envSecretNames')[copyIndex('envSettings')].value, 'value', format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/{1}/)', parameters('keyVaultName'), parameters('envSecretNames')[copyIndex('envSettings')].key)))]"
+              }
+            ],
+            "defaultAppSettings": [
+              {
+                "name": "DOCKER_REGISTRY_SERVER_URL",
+                "value": "[format('https://{0}', parameters('acrLoginServer'))]"
+              },
+              {
+                "name": "DOCKER_REGISTRY_SERVER_IDENTITY_RESOURCE_ID",
+                "value": "[parameters('frontendIdentity').id]"
+              },
+              {
+                "name": "AzureServicesAuthConnectionString",
+                "value": "[format('RunAs=App;AppId={0}', parameters('frontendIdentity').clientId)]"
+              },
+              {
+                "name": "WEBSITES_PORT",
+                "value": "8080"
+              }
+            ],
+            "mergedAppSettings": "[concat(variables('defaultAppSettings'), variables('envSettings'))]"
+          },
+          "resources": {
+            "frontendPlan": {
+              "type": "Microsoft.Web/serverfarms",
+              "apiVersion": "2023-01-01",
+              "name": "[parameters('appServicePlanName')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "S1",
+                "tier": "Standard",
+                "size": "S1",
+                "capacity": 1
+              },
+              "kind": "linux",
+              "properties": {
+                "reserved": true
+              }
+            },
+            "existingAcr": {
+              "existing": true,
+              "type": "Microsoft.ContainerRegistry/registries",
+              "apiVersion": "2023-07-01",
+              "name": "[split(parameters('acrResourceId'), '/')[8]]"
+            },
+            "acrRoleAssignment": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', split(parameters('acrResourceId'), '/')[8])]",
+              "name": "[guid(parameters('acrResourceId'), parameters('frontendIdentity').id, 'acrpull')]",
+              "properties": {
+                "principalId": "[parameters('frontendIdentity').principalId]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+                "principalType": "ServicePrincipal"
+              }
+            },
+            "acrRoleAssignmentSystem": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', split(parameters('acrResourceId'), '/')[8])]",
+              "name": "[guid(parameters('acrResourceId'), resourceId('Microsoft.Web/sites', parameters('frontendAppName')), 'acrpull-system')]",
+              "properties": {
+                "principalId": "[reference('frontendApp', '2023-01-01', 'full').identity.principalId]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+                "principalType": "ServicePrincipal"
+              },
+              "dependsOn": [
+                "frontendApp"
+              ]
+            },
+            "kvAccessFrontend": {
+              "type": "Microsoft.KeyVault/vaults/accessPolicies",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/add', parameters('keyVaultName'))]",
+              "properties": {
+                "accessPolicies": [
+                  {
+                    "tenantId": "[subscription().tenantId]",
+                    "objectId": "[parameters('frontendIdentity').principalId]",
+                    "permissions": {
+                      "secrets": [
+                        "get",
+                        "list",
+                        "set"
+                      ]
+                    }
+                  },
+                  {
+                    "tenantId": "[subscription().tenantId]",
+                    "objectId": "[reference('frontendApp', '2023-01-01', 'full').identity.principalId]",
+                    "permissions": {
+                      "secrets": [
+                        "get",
+                        "list",
+                        "set"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "frontendApp"
+              ]
+            },
+            "frontendApp": {
+              "type": "Microsoft.Web/sites",
+              "apiVersion": "2023-01-01",
+              "name": "[parameters('frontendAppName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "SystemAssigned, UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('frontendIdentity').id)]": {}
+                }
+              },
+              "properties": {
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+                "siteConfig": {
+                  "linuxFxVersion": "[format('DOCKER|{0}/{1}', parameters('acrLoginServer'), parameters('acrImageName'))]",
+                  "appSettings": "[variables('mergedAppSettings')]",
+                  "alwaysOn": true
+                },
+                "httpsOnly": true
+              },
+              "dependsOn": [
+                "acrRoleAssignment",
+                "frontendPlan"
+              ]
+            }
+          },
+          "outputs": {
+            "frontendAppName": {
+              "type": "string",
+              "value": "[parameters('frontendAppName')]"
+            },
+            "frontendAppUrl": {
+              "type": "string",
+              "value": "[format('https://{0}', reference('frontendApp').defaultHostName)]"
+            },
+            "frontendIdentityId": {
+              "type": "string",
+              "value": "[parameters('frontendIdentity').id]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'acr')]",
+        "[resourceId('Microsoft.Resources/deployments', 'appgw')]",
+        "[resourceId('Microsoft.Resources/deployments', 'frontend-identity')]",
+        "[resourceId('Microsoft.Resources/deployments', 'keyvault')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "appgw",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appGwName": {
+            "value": "mean-appgw"
+          },
+          "publicSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2022-09-01').outputs.publicSubnetId.value]"
+          },
+          "backendAddresses": {
+            "value": [
+              "[reference(resourceId('Microsoft.Resources/deployments', 'backend'), '2022-09-01').outputs.backendAppFqdn.value]"
+            ]
+          },
+          "publicIpName": {
+            "value": "mean-appgw-pip"
+          },
+          "skuName": {
+            "value": "[parameters('appGwSkuName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "14145604935186882989"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Resource group location"
+              }
+            },
+            "appGwName": {
+              "type": "string",
+              "defaultValue": "mean-appgw",
+              "metadata": {
+                "description": "Application Gateway name"
+              }
+            },
+            "publicSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Public subnet id (za Application Gateway)"
+              }
+            },
+            "backendAddresses": {
+              "type": "array",
+              "metadata": {
+                "description": "Backend private IP adrese ili FQDN-ovi (npr. privatni endpoint backend App Service-a)"
+              }
+            },
+            "publicIpName": {
+              "type": "string",
+              "defaultValue": "mean-appgw-pip",
+              "metadata": {
+                "description": "Frontend public IP name"
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "defaultValue": "Standard_v2",
+              "metadata": {
+                "description": "SKU za Application Gateway (npr. WAF_v2, Standard_v2)"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2024-07-01",
+              "name": "[parameters('publicIpName')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static",
+                "publicIPAddressVersion": "IPv4",
+                "idleTimeoutInMinutes": 4,
+                "dnsSettings": {
+                  "domainNameLabel": "[uniqueString(parameters('appGwName'), parameters('location'))]"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Network/applicationGateways",
+              "apiVersion": "2024-07-01",
+              "name": "[parameters('appGwName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "gatewayIPConfigurations": [
+                  {
+                    "name": "appGwIpConfig",
+                    "properties": {
+                      "subnet": {
+                        "id": "[parameters('publicSubnetId')]"
+                      }
+                    }
+                  }
+                ],
+                "frontendIPConfigurations": [
+                  {
+                    "name": "appGwFrontendIp",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+                      }
+                    }
+                  }
+                ],
+                "frontendPorts": [
+                  {
+                    "name": "httpPort",
+                    "properties": {
+                      "port": 80
+                    }
+                  },
+                  {
+                    "name": "httpsPort",
+                    "properties": {
+                      "port": 443
+                    }
+                  }
+                ],
+                "backendAddressPools": [
+                  {
+                    "name": "backendPool",
+                    "properties": {
+                      "copy": [
+                        {
+                          "name": "backendAddresses",
+                          "count": "[length(parameters('backendAddresses'))]",
+                          "input": {
+                            "fqdn": "[parameters('backendAddresses')[copyIndex('backendAddresses')]]"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "backendHttpSettingsCollection": [
+                  {
+                    "name": "httpSettings",
+                    "properties": {
+                      "port": 3000,
+                      "protocol": "Http",
+                      "pickHostNameFromBackendAddress": true,
+                      "probeEnabled": true,
+                      "probe": {
+                        "id": "[resourceId('Microsoft.Network/applicationGateways/probes', parameters('appGwName'), 'httpProbe')]"
+                      }
+                    }
+                  }
+                ],
+                "httpListeners": [
+                  {
+                    "name": "httpListener",
+                    "properties": {
+                      "frontendIPConfiguration": {
+                        "id": "[resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', parameters('appGwName'), 'appGwFrontendIp')]"
+                      },
+                      "frontendPort": {
+                        "id": "[resourceId('Microsoft.Network/applicationGateways/frontendPorts', parameters('appGwName'), 'httpPort')]"
+                      },
+                      "protocol": "Http"
+                    }
+                  }
+                ],
+                "requestRoutingRules": [
+                  {
+                    "name": "defaultRule",
+                    "properties": {
+                      "priority": 100,
+                      "ruleType": "Basic",
+                      "httpListener": {
+                        "id": "[resourceId('Microsoft.Network/applicationGateways/httpListeners', parameters('appGwName'), 'httpListener')]"
+                      },
+                      "backendAddressPool": {
+                        "id": "[resourceId('Microsoft.Network/applicationGateways/backendAddressPools', parameters('appGwName'), 'backendPool')]"
+                      },
+                      "backendHttpSettings": {
+                        "id": "[resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', parameters('appGwName'), 'httpSettings')]"
+                      }
+                    }
+                  }
+                ],
+                "sku": {
+                  "name": "[parameters('skuName')]",
+                  "tier": "[parameters('skuName')]"
+                },
+                "autoscaleConfiguration": {
+                  "minCapacity": 1,
+                  "maxCapacity": 2
+                },
+                "probes": [
+                  {
+                    "name": "httpProbe",
+                    "properties": {
+                      "protocol": "Http",
+                      "path": "/health",
+                      "interval": 30,
+                      "timeout": 30,
+                      "unhealthyThreshold": 3,
+                      "pickHostNameFromBackendHttpSettings": true
+                    }
+                  }
+                ],
+                "enableHttp2": true,
+                "firewallPolicy": null
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "appGwPublicIp": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName')), '2024-07-01').dnsSettings.fqdn]"
+            },
+            "appGwId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/applicationGateways', parameters('appGwName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'backend')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "shared-monitoring",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "applicationName": {
+            "value": "mean-app"
+          },
+          "environment": {
+            "value": "dev"
+          },
+          "logRetentionDays": {
+            "value": 30
+          },
+          "alertEmailAddresses": {
+            "value": "[parameters('alertEmailAddresses')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "16341877359347961508"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Lokacija za monitoring resurse"
+              }
+            },
+            "applicationName": {
+              "type": "string",
+              "defaultValue": "mean-app",
+              "metadata": {
+                "description": "Naziv aplikacije (prefix za sve monitoring resurse)"
+              }
+            },
+            "environment": {
+              "type": "string",
+              "defaultValue": "dev",
+              "metadata": {
+                "description": "Environment tag (dev, test, prod)"
+              }
+            },
+            "logRetentionDays": {
+              "type": "int",
+              "defaultValue": 30,
+              "metadata": {
+                "description": "Retention period za logove u danima"
+              }
+            },
+            "alertEmailAddresses": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "Email adrese za alert notifikacije"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[format('{0}-logs-{1}', parameters('applicationName'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "sku": {
+                  "name": "PerGB2018"
+                },
+                "retentionInDays": "[parameters('logRetentionDays')]",
+                "features": {
+                  "enableLogAccessUsingOnlyResourcePermissions": true
+                },
+                "workspaceCapping": {
+                  "dailyQuotaGb": 5
+                }
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('applicationName')]",
+                "Purpose": "Shared Monitoring"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/components",
+              "apiVersion": "2020-02-02",
+              "name": "[format('{0}-insights-{1}', parameters('applicationName'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "kind": "web",
+              "properties": {
+                "Application_Type": "web",
+                "Flow_Type": "Bluefield",
+                "Request_Source": "rest",
+                "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('applicationName'), parameters('environment')))]",
+                "IngestionMode": "LogAnalytics",
+                "publicNetworkAccessForIngestion": "Enabled",
+                "publicNetworkAccessForQuery": "Enabled"
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('applicationName')]",
+                "Purpose": "Shared Application Telemetry"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('applicationName'), parameters('environment')))]"
+              ]
+            },
+            {
+              "condition": "[greater(length(parameters('alertEmailAddresses')), 0)]",
+              "type": "Microsoft.Insights/actionGroups",
+              "apiVersion": "2023-01-01",
+              "name": "[format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "emailReceivers",
+                    "count": "[length(parameters('alertEmailAddresses'))]",
+                    "input": {
+                      "name": "[replace(parameters('alertEmailAddresses')[copyIndex('emailReceivers')], '@', '-at-')]",
+                      "emailAddress": "[parameters('alertEmailAddresses')[copyIndex('emailReceivers')]]",
+                      "useCommonAlertSchema": true
+                    }
+                  }
+                ],
+                "groupShortName": "MeanAlerts",
+                "enabled": true,
+                "smsReceivers": [],
+                "webhookReceivers": []
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('applicationName')]",
+                "Purpose": "Shared Alert Notifications"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-global-health-alert-{1}', parameters('applicationName'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "displayName": "Global Application Health Alert",
+                "description": "Alert for critical application-wide issues",
+                "severity": 1,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "scopes": [
+                  "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "            union traces, exceptions, requests\n            | where timestamp > ago(15m)\n            | where severityLevel >= 3 or (success == false and resultCode startswith \"5\")\n            | summarize criticalEvents = count() by bin(timestamp, 5m)\n            | where criticalEvents > 20\n          ",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 1,
+                        "minFailingPeriodsToAlert": 1
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": "[if(greater(length(parameters('alertEmailAddresses')), 0), createArray(resourceId('Microsoft.Insights/actionGroups', format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment')))), createArray())]",
+                  "customProperties": {}
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment')))]",
+                "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Insights/workbooks",
+              "apiVersion": "2023-06-01",
+              "name": "[guid(format('{0}-global-workbook-{1}', parameters('applicationName'), parameters('environment')))]",
+              "location": "[parameters('location')]",
+              "kind": "shared",
+              "properties": {
+                "displayName": "[format('{0} Global Monitoring Dashboard', parameters('applicationName'))]",
+                "serializedData": "    {\n      \"version\": \"Notebook/1.0\",\n      \"items\": [\n        {\n          \"type\": 1,\n          \"content\": {\n            \"json\": \"# MEAN Stack Global Application Monitoring\\\\n\\\\nOverview of complete application health, performance, and user activity across all services.\"\n          },\n          \"name\": \"global-title\"\n        },\n        {\n          \"type\": 10,\n          \"content\": {\n            \"chartId\": \"global-overview\",\n            \"version\": \"MetricsItem/2.0\",\n            \"size\": 0,\n            \"chartType\": 2,\n            \"metricScope\": 0,\n            \"timeContext\": {\n              \"durationMs\": 3600000\n            }\n          },\n          \"name\": \"global-overview-chart\"\n        }\n      ]\n    }\n    ",
+                "category": "workbook",
+                "sourceId": "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('applicationName')]",
+                "Purpose": "Global Monitoring Dashboard"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('applicationName'), parameters('environment')))]"
+            },
+            "logAnalyticsWorkspaceName": {
+              "type": "string",
+              "value": "[format('{0}-logs-{1}', parameters('applicationName'), parameters('environment'))]"
+            },
+            "applicationInsightsId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment')))]"
+            },
+            "applicationInsightsInstrumentationKey": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment'))), '2020-02-02').InstrumentationKey]"
+            },
+            "applicationInsightsConnectionString": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights-{1}', parameters('applicationName'), parameters('environment'))), '2020-02-02').ConnectionString]"
+            },
+            "actionGroupId": {
+              "type": "string",
+              "value": "[if(greater(length(parameters('alertEmailAddresses')), 0), resourceId('Microsoft.Insights/actionGroups', format('{0}-alerts-{1}', parameters('applicationName'), parameters('environment'))), '')]"
+            },
+            "globalWorkbookId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/workbooks', guid(format('{0}-global-workbook-{1}', parameters('applicationName'), parameters('environment'))))]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "backend-monitoring",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "mean-backend"
+          },
+          "appType": {
+            "value": "backend"
+          },
+          "environment": {
+            "value": "dev"
+          },
+          "appServiceName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'backend'), '2022-09-01').outputs.backendAppName.value]"
+          },
+          "applicationInsightsId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.applicationInsightsId.value]"
+          },
+          "actionGroupId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.actionGroupId.value]"
+          },
+          "alertThresholds": {
+            "value": {
+              "cpuPercentage": 80,
+              "memoryPercentage": 85,
+              "responseTimeSeconds": 3,
+              "http5xxCount": 3
+            }
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "3156359223510586225"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Lokacija za monitoring resurse"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "Naziv aplikacije (backend ili frontend)"
+              }
+            },
+            "appType": {
+              "type": "string",
+              "metadata": {
+                "description": "Tip aplikacije (backend, frontend)"
+              }
+            },
+            "environment": {
+              "type": "string",
+              "defaultValue": "dev",
+              "metadata": {
+                "description": "Environment tag (dev, test, prod)"
+              }
+            },
+            "appServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name za koji se kreiraju alerts"
+              }
+            },
+            "applicationInsightsId": {
+              "type": "string",
+              "metadata": {
+                "description": "Application Insights ID (iz shared-monitoring modula)"
+              }
+            },
+            "actionGroupId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Action Group ID za alerts (iz shared-monitoring modula)"
+              }
+            },
+            "alertThresholds": {
+              "type": "object",
+              "defaultValue": {
+                "cpuPercentage": 80,
+                "memoryPercentage": 85,
+                "responseTimeSeconds": 5,
+                "http5xxCount": 5
+              },
+              "metadata": {
+                "description": "Custom alert thresholds za specifičnu aplikaciju"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-cpu-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} CPU usage is over {1}%', parameters('appType'), parameters('alertThresholds').cpuPercentage)]",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "HighCpuUsage",
+                      "metricName": "CpuPercentage",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').cpuPercentage]",
+                      "timeAggregation": "Average",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('appName')]",
+                "AppType": "[parameters('appType')]",
+                "Purpose": "Performance Monitoring"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-memory-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} memory usage is over {1}%', parameters('appType'), parameters('alertThresholds').memoryPercentage)]",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "HighMemoryUsage",
+                      "metricName": "MemoryPercentage",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').memoryPercentage]",
+                      "timeAggregation": "Average",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-response-time-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} response time is over {1} seconds', parameters('appType'), parameters('alertThresholds').responseTimeSeconds)]",
+                "severity": 3,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "SlowResponseTime",
+                      "metricName": "AverageResponseTime",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').responseTimeSeconds]",
+                      "timeAggregation": "Average",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-http-5xx-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} HTTP 5xx errors occur', parameters('appType'))]",
+                "severity": 1,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT1M",
+                "windowSize": "PT5M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "Http5xxErrors",
+                      "metricName": "Http5xx",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').http5xxCount]",
+                      "timeAggregation": "Total",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-specific-log-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "displayName": "[format('{0} {1} Specific Issues', parameters('appName'), parameters('appType'))]",
+                "description": "[format('Alert for {0}-specific critical issues', parameters('appType'))]",
+                "severity": 2,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "scopes": [
+                  "[parameters('applicationInsightsId')]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "[if(equals(parameters('appType'), 'backend'), '            union traces, exceptions\n            | where timestamp > ago(15m)\n            | where cloud_RoleName contains \"backend\"\n            | where severityLevel >= 3 or message contains \"DATABASE_ERROR\" or message contains \"API_ERROR\"\n            | summarize count() by bin(timestamp, 5m)\n            | where count_ > 5\n          ', '            union traces, exceptions, pageViews\n            | where timestamp > ago(15m) \n            | where cloud_RoleName contains \"frontend\"\n            | where severityLevel >= 3 or message contains \"UI_ERROR\" or message contains \"NETWORK_ERROR\"\n            | summarize count() by bin(timestamp, 5m)\n            | where count_ > 10\n          ')]",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 1,
+                        "minFailingPeriodsToAlert": 1
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": "[if(not(empty(parameters('actionGroupId'))), createArray(parameters('actionGroupId')), createArray())]",
+                  "customProperties": {
+                    "appName": "[parameters('appName')]",
+                    "appType": "[parameters('appType')]"
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Insights/workbooks",
+              "apiVersion": "2023-06-01",
+              "name": "[guid(format('{0}-workbook-{1}', parameters('appName'), parameters('environment')))]",
+              "location": "[parameters('location')]",
+              "kind": "shared",
+              "properties": {
+                "displayName": "[format('{0} {1} Monitoring', parameters('appName'), parameters('appType'))]",
+                "serializedData": "    {\n      \"version\": \"Notebook/1.0\",\n      \"items\": [\n        {\n          \"type\": 1,\n          \"content\": {\n            \"json\": \"# ${appName} ${appType} Monitoring\\\\n\\\\nDetailed performance and error analysis for ${appType} application.\"\n          },\n          \"name\": \"app-title\"\n        },\n        {\n          \"type\": 10,\n          \"content\": {\n            \"chartId\": \"app-performance\",\n            \"version\": \"MetricsItem/2.0\",\n            \"size\": 0,\n            \"chartType\": 2,\n            \"metricScope\": 0,\n            \"resourceIds\": [\n              \"/subscriptions/{subscription}/resourceGroups/{resourceGroup}/providers/Microsoft.Web/sites/${appServiceName}\"\n            ],\n            \"timeContext\": {\n              \"durationMs\": 3600000\n            },\n            \"metrics\": [\n              {\n                \"namespace\": \"Microsoft.Web/sites\",\n                \"metric\": \"Microsoft.Web/sites--Requests\",\n                \"aggregation\": 1\n              },\n              {\n                \"namespace\": \"Microsoft.Web/sites\", \n                \"metric\": \"Microsoft.Web/sites--AverageResponseTime\",\n                \"aggregation\": 4\n              }\n            ]\n          },\n          \"name\": \"app-metrics\"\n        }\n      ]\n    }\n    ",
+                "category": "workbook",
+                "sourceId": "[parameters('applicationInsightsId')]"
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('appName')]",
+                "AppType": "[parameters('appType')]",
+                "Purpose": "App-Specific Monitoring"
+              }
+            }
+          ],
+          "outputs": {
+            "appWorkbookId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/workbooks', guid(format('{0}-workbook-{1}', parameters('appName'), parameters('environment'))))]"
+            },
+            "cpuAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-cpu-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "memoryAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-memory-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "responseTimeAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-response-time-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "http5xxAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-http-5xx-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "appSpecificLogAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/scheduledQueryRules', format('{0}-specific-log-alert-{1}', parameters('appName'), parameters('environment')))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'backend')]",
+        "[resourceId('Microsoft.Resources/deployments', 'shared-monitoring')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "frontend-monitoring",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "mean-frontend"
+          },
+          "appType": {
+            "value": "frontend"
+          },
+          "environment": {
+            "value": "dev"
+          },
+          "appServiceName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'frontend'), '2022-09-01').outputs.frontendAppName.value]"
+          },
+          "applicationInsightsId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.applicationInsightsId.value]"
+          },
+          "actionGroupId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.actionGroupId.value]"
+          },
+          "alertThresholds": {
+            "value": {
+              "cpuPercentage": 70,
+              "memoryPercentage": 80,
+              "responseTimeSeconds": 5,
+              "http5xxCount": 5
+            }
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "3156359223510586225"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]",
+              "metadata": {
+                "description": "Lokacija za monitoring resurse"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "Naziv aplikacije (backend ili frontend)"
+              }
+            },
+            "appType": {
+              "type": "string",
+              "metadata": {
+                "description": "Tip aplikacije (backend, frontend)"
+              }
+            },
+            "environment": {
+              "type": "string",
+              "defaultValue": "dev",
+              "metadata": {
+                "description": "Environment tag (dev, test, prod)"
+              }
+            },
+            "appServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name za koji se kreiraju alerts"
+              }
+            },
+            "applicationInsightsId": {
+              "type": "string",
+              "metadata": {
+                "description": "Application Insights ID (iz shared-monitoring modula)"
+              }
+            },
+            "actionGroupId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Action Group ID za alerts (iz shared-monitoring modula)"
+              }
+            },
+            "alertThresholds": {
+              "type": "object",
+              "defaultValue": {
+                "cpuPercentage": 80,
+                "memoryPercentage": 85,
+                "responseTimeSeconds": 5,
+                "http5xxCount": 5
+              },
+              "metadata": {
+                "description": "Custom alert thresholds za specifičnu aplikaciju"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-cpu-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} CPU usage is over {1}%', parameters('appType'), parameters('alertThresholds').cpuPercentage)]",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "HighCpuUsage",
+                      "metricName": "CpuPercentage",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').cpuPercentage]",
+                      "timeAggregation": "Average",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('appName')]",
+                "AppType": "[parameters('appType')]",
+                "Purpose": "Performance Monitoring"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-memory-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} memory usage is over {1}%', parameters('appType'), parameters('alertThresholds').memoryPercentage)]",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "HighMemoryUsage",
+                      "metricName": "MemoryPercentage",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').memoryPercentage]",
+                      "timeAggregation": "Average",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-response-time-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} response time is over {1} seconds', parameters('appType'), parameters('alertThresholds').responseTimeSeconds)]",
+                "severity": 3,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "SlowResponseTime",
+                      "metricName": "AverageResponseTime",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').responseTimeSeconds]",
+                      "timeAggregation": "Average",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-http-5xx-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "Global",
+              "properties": {
+                "description": "[format('Alert when {0} HTTP 5xx errors occur', parameters('appType'))]",
+                "severity": 1,
+                "enabled": true,
+                "scopes": [
+                  "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+                ],
+                "evaluationFrequency": "PT1M",
+                "windowSize": "PT5M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "name": "Http5xxErrors",
+                      "metricName": "Http5xx",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertThresholds').http5xxCount]",
+                      "timeAggregation": "Total",
+                      "criterionType": "StaticThresholdCriterion"
+                    }
+                  ]
+                },
+                "actions": "[if(not(empty(parameters('actionGroupId'))), createArray(createObject('actionGroupId', parameters('actionGroupId'), 'webHookProperties', createObject())), createArray())]"
+              }
+            },
+            {
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-specific-log-alert-{1}', parameters('appName'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "displayName": "[format('{0} {1} Specific Issues', parameters('appName'), parameters('appType'))]",
+                "description": "[format('Alert for {0}-specific critical issues', parameters('appType'))]",
+                "severity": 2,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "scopes": [
+                  "[parameters('applicationInsightsId')]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "[if(equals(parameters('appType'), 'backend'), '            union traces, exceptions\n            | where timestamp > ago(15m)\n            | where cloud_RoleName contains \"backend\"\n            | where severityLevel >= 3 or message contains \"DATABASE_ERROR\" or message contains \"API_ERROR\"\n            | summarize count() by bin(timestamp, 5m)\n            | where count_ > 5\n          ', '            union traces, exceptions, pageViews\n            | where timestamp > ago(15m) \n            | where cloud_RoleName contains \"frontend\"\n            | where severityLevel >= 3 or message contains \"UI_ERROR\" or message contains \"NETWORK_ERROR\"\n            | summarize count() by bin(timestamp, 5m)\n            | where count_ > 10\n          ')]",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 1,
+                        "minFailingPeriodsToAlert": 1
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": "[if(not(empty(parameters('actionGroupId'))), createArray(parameters('actionGroupId')), createArray())]",
+                  "customProperties": {
+                    "appName": "[parameters('appName')]",
+                    "appType": "[parameters('appType')]"
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Insights/workbooks",
+              "apiVersion": "2023-06-01",
+              "name": "[guid(format('{0}-workbook-{1}', parameters('appName'), parameters('environment')))]",
+              "location": "[parameters('location')]",
+              "kind": "shared",
+              "properties": {
+                "displayName": "[format('{0} {1} Monitoring', parameters('appName'), parameters('appType'))]",
+                "serializedData": "    {\n      \"version\": \"Notebook/1.0\",\n      \"items\": [\n        {\n          \"type\": 1,\n          \"content\": {\n            \"json\": \"# ${appName} ${appType} Monitoring\\\\n\\\\nDetailed performance and error analysis for ${appType} application.\"\n          },\n          \"name\": \"app-title\"\n        },\n        {\n          \"type\": 10,\n          \"content\": {\n            \"chartId\": \"app-performance\",\n            \"version\": \"MetricsItem/2.0\",\n            \"size\": 0,\n            \"chartType\": 2,\n            \"metricScope\": 0,\n            \"resourceIds\": [\n              \"/subscriptions/{subscription}/resourceGroups/{resourceGroup}/providers/Microsoft.Web/sites/${appServiceName}\"\n            ],\n            \"timeContext\": {\n              \"durationMs\": 3600000\n            },\n            \"metrics\": [\n              {\n                \"namespace\": \"Microsoft.Web/sites\",\n                \"metric\": \"Microsoft.Web/sites--Requests\",\n                \"aggregation\": 1\n              },\n              {\n                \"namespace\": \"Microsoft.Web/sites\", \n                \"metric\": \"Microsoft.Web/sites--AverageResponseTime\",\n                \"aggregation\": 4\n              }\n            ]\n          },\n          \"name\": \"app-metrics\"\n        }\n      ]\n    }\n    ",
+                "category": "workbook",
+                "sourceId": "[parameters('applicationInsightsId')]"
+              },
+              "tags": {
+                "Environment": "[parameters('environment')]",
+                "Application": "[parameters('appName')]",
+                "AppType": "[parameters('appType')]",
+                "Purpose": "App-Specific Monitoring"
+              }
+            }
+          ],
+          "outputs": {
+            "appWorkbookId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/workbooks', guid(format('{0}-workbook-{1}', parameters('appName'), parameters('environment'))))]"
+            },
+            "cpuAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-cpu-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "memoryAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-memory-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "responseTimeAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-response-time-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "http5xxAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/metricAlerts', format('{0}-http-5xx-alert-{1}', parameters('appName'), parameters('environment')))]"
+            },
+            "appSpecificLogAlertId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Insights/scheduledQueryRules', format('{0}-specific-log-alert-{1}', parameters('appName'), parameters('environment')))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'frontend')]",
+        "[resourceId('Microsoft.Resources/deployments', 'shared-monitoring')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "backend-diagnostics",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "logAnalyticsWorkspaceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.logAnalyticsWorkspaceId.value]"
+          },
+          "appServiceName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'backend'), '2022-09-01').outputs.backendAppName.value]"
+          },
+          "logRetentionDays": {
+            "value": 30
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "7751807703821831787"
+            }
+          },
+          "parameters": {
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Log Analytics Workspace ID"
+              }
+            },
+            "appServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name za koji se podešavaju diagnostic settings"
+              }
+            },
+            "logRetentionDays": {
+              "type": "int",
+              "defaultValue": 30,
+              "metadata": {
+                "description": "Retention period za logove u danima"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[format('Microsoft.Web/sites/{0}', parameters('appServiceName'))]",
+              "name": "[format('{0}-diagnostic-settings', parameters('appServiceName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "AppServiceHTTPLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceConsoleLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceAppLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceAuditLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceIPSecAuditLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServicePlatformLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "AllMetrics",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "outputs": {
+            "diagnosticSettingsId": {
+              "type": "string",
+              "value": "[extensionResourceId(resourceId('Microsoft.Web/sites', parameters('appServiceName')), 'Microsoft.Insights/diagnosticSettings', format('{0}-diagnostic-settings', parameters('appServiceName')))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'backend')]",
+        "[resourceId('Microsoft.Resources/deployments', 'shared-monitoring')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "frontend-diagnostics",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "logAnalyticsWorkspaceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.logAnalyticsWorkspaceId.value]"
+          },
+          "appServiceName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'frontend'), '2022-09-01').outputs.frontendAppName.value]"
+          },
+          "logRetentionDays": {
+            "value": 30
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.36.177.2456",
+              "templateHash": "7751807703821831787"
+            }
+          },
+          "parameters": {
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Log Analytics Workspace ID"
+              }
+            },
+            "appServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name za koji se podešavaju diagnostic settings"
+              }
+            },
+            "logRetentionDays": {
+              "type": "int",
+              "defaultValue": 30,
+              "metadata": {
+                "description": "Retention period za logove u danima"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[format('Microsoft.Web/sites/{0}', parameters('appServiceName'))]",
+              "name": "[format('{0}-diagnostic-settings', parameters('appServiceName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "AppServiceHTTPLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceConsoleLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceAppLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceAuditLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServiceIPSecAuditLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  },
+                  {
+                    "category": "AppServicePlatformLogs",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "AllMetrics",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": true,
+                      "days": "[parameters('logRetentionDays')]"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "outputs": {
+            "diagnosticSettingsId": {
+              "type": "string",
+              "value": "[extensionResourceId(resourceId('Microsoft.Web/sites', parameters('appServiceName')), 'Microsoft.Insights/diagnosticSettings', format('{0}-diagnostic-settings', parameters('appServiceName')))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'frontend')]",
+        "[resourceId('Microsoft.Resources/deployments', 'shared-monitoring')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.logAnalyticsWorkspaceId.value]"
+    },
+    "applicationInsightsConnectionString": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.applicationInsightsConnectionString.value]"
+    },
+    "applicationInsightsInstrumentationKey": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.applicationInsightsInstrumentationKey.value]"
+    },
+    "globalMonitoringDashboardId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'shared-monitoring'), '2022-09-01').outputs.globalWorkbookId.value]"
+    },
+    "backendMonitoringDashboardId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'backend-monitoring'), '2022-09-01').outputs.appWorkbookId.value]"
+    },
+    "frontendMonitoringDashboardId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'frontend-monitoring'), '2022-09-01').outputs.appWorkbookId.value]"
+    }
+  }
+}

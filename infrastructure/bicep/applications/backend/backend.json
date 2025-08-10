@@ -1,0 +1,287 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.36.177.2456",
+      "templateHash": "5870582289912649100"
+    }
+  },
+  "definitions": {
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string"
+        },
+        "principalId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "parameters": {
+    "backendAppName": {
+      "type": "string",
+      "defaultValue": "mean-backend-app",
+      "metadata": {
+        "description": "Name of the backend App Service"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Resource group location"
+      }
+    },
+    "appServicePlanName": {
+      "type": "string",
+      "defaultValue": "mean-backend-plan",
+      "metadata": {
+        "description": "App Service Plan name"
+      }
+    },
+    "acrLoginServer": {
+      "type": "string",
+      "metadata": {
+        "description": "ACR login server (output from acr.bicep)"
+      }
+    },
+    "acrImageName": {
+      "type": "string",
+      "metadata": {
+        "description": "ACR image name (e.g. backend:latest)"
+      }
+    },
+    "acrResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "ACR resource id (for managed identity access)"
+      }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "metadata": {
+        "description": "Key Vault name (for secret references)"
+      }
+    },
+    "envSecretNames": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "List of environment variables to fetch from Key Vault, as array of objects: [{ key: <keyvault secret name>, value: <app env var name> }]"
+      }
+    },
+    "backendIdentity": {
+      "$ref": "#/definitions/Identity",
+      "metadata": {
+        "description": "User-assigned managed identity resource for the backend app"
+      }
+    },
+    "appSubnetId": {
+      "type": "string",
+      "metadata": {
+        "description": "App subnet id for VNet integration"
+      }
+    },
+    "privateEndpointSubnetId": {
+      "type": "string",
+      "metadata": {
+        "description": "Subnet ID for Private Endpoint"
+      }
+    }
+  },
+  "variables": {
+    "copy": [
+      {
+        "name": "envSettings",
+        "count": "[length(parameters('envSecretNames'))]",
+        "input": {
+          "name": "[parameters('envSecretNames')[copyIndex('envSettings')].value]",
+          "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/{1}/)', parameters('keyVaultName'), parameters('envSecretNames')[copyIndex('envSettings')].key)]"
+        }
+      }
+    ],
+    "defaultAppSettings": [
+      {
+        "name": "DOCKER_REGISTRY_SERVER_URL",
+        "value": "[format('https://{0}', parameters('acrLoginServer'))]"
+      },
+      {
+        "name": "DOCKER_REGISTRY_SERVER_IDENTITY_RESOURCE_ID",
+        "value": "[parameters('backendIdentity').id]"
+      },
+      {
+        "name": "WEBSITES_PORT",
+        "value": "8080"
+      }
+    ],
+    "mergedAppSettings": "[concat(variables('defaultAppSettings'), variables('envSettings'))]"
+  },
+  "resources": {
+    "backendPlan": {
+      "type": "Microsoft.Web/serverfarms",
+      "apiVersion": "2023-01-01",
+      "name": "[parameters('appServicePlanName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "S1",
+        "tier": "Standard",
+        "size": "S1",
+        "capacity": 3
+      },
+      "kind": "linux",
+      "properties": {
+        "reserved": true
+      }
+    },
+    "kvAccessBackend": {
+      "type": "Microsoft.KeyVault/vaults/accessPolicies",
+      "apiVersion": "2023-07-01",
+      "name": "[format('{0}/add', parameters('keyVaultName'))]",
+      "properties": {
+        "accessPolicies": [
+          {
+            "tenantId": "[subscription().tenantId]",
+            "objectId": "[parameters('backendIdentity').principalId]",
+            "permissions": {
+              "secrets": [
+                "get",
+                "list",
+                "set"
+              ]
+            }
+          },
+          {
+            "tenantId": "[subscription().tenantId]",
+            "objectId": "[reference('backendApp', '2023-01-01', 'full').identity.principalId]",
+            "permissions": {
+              "secrets": [
+                "get",
+                "list",
+                "set"
+              ]
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "backendApp"
+      ]
+    },
+    "existingAcr": {
+      "existing": true,
+      "type": "Microsoft.ContainerRegistry/registries",
+      "apiVersion": "2023-07-01",
+      "name": "[split(parameters('acrResourceId'), '/')[8]]"
+    },
+    "acrRoleAssignment": {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', split(parameters('acrResourceId'), '/')[8])]",
+      "name": "[guid(parameters('acrResourceId'), parameters('backendIdentity').id, 'acrpull')]",
+      "properties": {
+        "principalId": "[parameters('backendIdentity').principalId]",
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+        "principalType": "ServicePrincipal"
+      }
+    },
+    "acrRoleAssignmentSystem": {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', split(parameters('acrResourceId'), '/')[8])]",
+      "name": "[guid(parameters('acrResourceId'), resourceId('Microsoft.Web/sites', parameters('backendAppName')), 'acrpull-system')]",
+      "properties": {
+        "principalId": "[reference('backendApp', '2023-01-01', 'full').identity.principalId]",
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "backendApp"
+      ]
+    },
+    "backendApp": {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2023-01-01",
+      "name": "[parameters('backendAppName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "SystemAssigned, UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', parameters('backendIdentity').id)]": {}
+        }
+      },
+      "properties": {
+        "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+        "siteConfig": {
+          "linuxFxVersion": "[format('DOCKER|{0}/{1}', parameters('acrLoginServer'), parameters('acrImageName'))]",
+          "appSettings": "[variables('mergedAppSettings')]",
+          "alwaysOn": true
+        },
+        "httpsOnly": true,
+        "publicNetworkAccess": "Disabled",
+        "virtualNetworkSubnetId": "[parameters('appSubnetId')]"
+      },
+      "dependsOn": [
+        "acrRoleAssignment",
+        "backendPlan"
+      ]
+    },
+    "backendPrivateEndpoint": {
+      "type": "Microsoft.Network/privateEndpoints",
+      "apiVersion": "2023-05-01",
+      "name": "[format('{0}-pe', parameters('backendAppName'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "subnet": {
+          "id": "[parameters('privateEndpointSubnetId')]"
+        },
+        "privateLinkServiceConnections": [
+          {
+            "name": "backendAppConnection",
+            "properties": {
+              "privateLinkServiceId": "[resourceId('Microsoft.Web/sites', parameters('backendAppName'))]",
+              "groupIds": [
+                "sites"
+              ]
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "backendApp"
+      ]
+    }
+  },
+  "outputs": {
+    "backendAppName": {
+      "type": "string",
+      "value": "[parameters('backendAppName')]"
+    },
+    "backendAppUrl": {
+      "type": "string",
+      "value": "[format('https://{0}', reference('backendApp').defaultHostName)]"
+    },
+    "backendIdentityId": {
+      "type": "string",
+      "value": "[parameters('backendIdentity').id]"
+    },
+    "backendAppFqdn": {
+      "type": "string",
+      "value": "[format('{0}.privatelink.azurewebsites.net', parameters('backendAppName'))]"
+    },
+    "backendPlanName": {
+      "type": "string",
+      "value": "[parameters('appServicePlanName')]"
+    }
+  }
+}
