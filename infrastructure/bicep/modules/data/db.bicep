@@ -16,6 +16,12 @@ param keyVaultName string
 @description('Object ID of the identity that will write secrets to Key Vault')
 param accessObjectId string
 
+@description('Database subnet ID for private endpoint')
+param dbSubnetId string
+
+@description('Location')
+param location string = resourceGroup().location
+
 // Grant Key Vault secrets set permission to the specified identity
 resource kvAccess 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
   name: '${keyVaultName}/add'
@@ -31,8 +37,6 @@ resource kvAccess 'Microsoft.KeyVault/vaults/accessPolicies@2023-07-01' = {
     ]
   }
 }
-@description('Location')
-param location string = resourceGroup().location
 
 
 // Cosmos DB MongoDB API always uses port 10255 for SSL (default, not configurable)
@@ -55,6 +59,8 @@ resource cosmosdb 'Microsoft.DocumentDB/databaseAccounts@2023-04-15' = {
       serverVersion: '4.2'
     }
     enableFreeTier: true
+    publicNetworkAccess: 'Disabled'  // 🔒 Private only access
+    isVirtualNetworkFilterEnabled: true
   }
 }
 
@@ -67,6 +73,61 @@ resource mongoDb 'Microsoft.DocumentDB/databaseAccounts/mongodbDatabases@2023-04
       id: dbName
     }
     options: {}
+  }
+}
+
+// Private Endpoint za Cosmos DB u dbSubnet
+resource cosmosPrivateEndpoint 'Microsoft.Network/privateEndpoints@2023-05-01' = {
+  name: '${cosmosAccountName}-pe'
+  location: location
+  properties: {
+    subnet: {
+      id: dbSubnetId
+    }
+    privateLinkServiceConnections: [
+      {
+        name: 'cosmosdb-connection'
+        properties: {
+          privateLinkServiceId: cosmosdb.id
+          groupIds: [ 'MongoDB' ]
+        }
+      }
+    ]
+  }
+}
+
+// Private DNS Zone za Cosmos DB MongoDB API
+resource privateDnsZone 'Microsoft.Network/privateDnsZones@2020-06-01' = {
+  name: 'privatelink.mongo.cosmos.azure.com'
+  location: 'global'
+}
+
+// Link DNS zone sa VNet
+resource privateDnsZoneLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = {
+  name: 'cosmosdb-dns-link'
+  parent: privateDnsZone
+  location: 'global'
+  properties: {
+    registrationEnabled: false
+    virtualNetwork: {
+      id: split(dbSubnetId, '/subnets/')[0] // Extract VNet ID from subnet ID
+    }
+  }
+}
+
+// DNS Zone Group za automatic DNS registration
+resource privateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2023-05-01' = {
+  name: 'cosmosdb-dns-group'
+  parent: cosmosPrivateEndpoint
+  properties: {
+    privateDnsZoneConfigs: [
+      {
+        name: 'cosmosdb-config'
+        properties: {
+          privateDnsZoneId: privateDnsZone.id
+        }
+      }
+    ]
   }
 }
 

@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.36.177.2456",
-      "templateHash": "15475387893449949705"
+      "templateHash": "7027340290469975318"
     }
   },
   "parameters": {
@@ -681,6 +681,9 @@
           "accessObjectId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'deployer-identity'), '2022-09-01').outputs.principalId.value]"
           },
+          "dbSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2022-09-01').outputs.dbSubnetId.value]"
+          },
           "location": {
             "value": "[parameters('location')]"
           }
@@ -692,7 +695,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.36.177.2456",
-              "templateHash": "1738668304373451240"
+              "templateHash": "11254793475709533701"
             }
           },
           "parameters": {
@@ -733,6 +736,12 @@
               "type": "string",
               "metadata": {
                 "description": "Object ID of the identity that will write secrets to Key Vault"
+              }
+            },
+            "dbSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Database subnet ID for private endpoint"
               }
             },
             "location": {
@@ -784,7 +793,9 @@
                 "apiProperties": {
                   "serverVersion": "4.2"
                 },
-                "enableFreeTier": true
+                "enableFreeTier": true,
+                "publicNetworkAccess": "Disabled",
+                "isVirtualNetworkFilterEnabled": true
               }
             },
             {
@@ -799,6 +810,71 @@
               },
               "dependsOn": [
                 "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}-pe', parameters('cosmosAccountName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('dbSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "cosmosdb-connection",
+                    "properties": {
+                      "privateLinkServiceId": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]",
+                      "groupIds": [
+                        "MongoDB"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2020-06-01",
+              "name": "privatelink.mongo.cosmos.azure.com",
+              "location": "global"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2020-06-01",
+              "name": "[format('{0}/{1}', 'privatelink.mongo.cosmos.azure.com', 'cosmosdb-dns-link')]",
+              "location": "global",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[split(parameters('dbSubnetId'), '/subnets/')[0]]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.mongo.cosmos.azure.com')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('cosmosAccountName')), 'cosmosdb-dns-group')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "cosmosdb-config",
+                    "properties": {
+                      "privateDnsZoneId": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.mongo.cosmos.azure.com')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('cosmosAccountName')))]",
+                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.mongo.cosmos.azure.com')]"
               ]
             },
             {
@@ -899,7 +975,8 @@
       },
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'deployer-identity')]",
-        "[resourceId('Microsoft.Resources/deployments', 'keyvault')]"
+        "[resourceId('Microsoft.Resources/deployments', 'keyvault')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
       ]
     },
     {

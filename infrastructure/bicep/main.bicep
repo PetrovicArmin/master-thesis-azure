@@ -70,6 +70,7 @@ module db './modules/data/db.bicep' = {
     dbPassword: dbPassword
     keyVaultName: keyvault.outputs.keyVaultName
     accessObjectId: deployerIdentity.outputs.principalId
+    dbSubnetId: network.outputs.dbSubnetId
     location: location
   }
 }
